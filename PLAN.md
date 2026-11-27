@@ -8,7 +8,7 @@ Obiettivo dei prossimi mesi, a tappe. Ogni tappa finisce con qualcosa di giocabi
 |---|---|---|
 | ✅ Fatto 2026-11-28 | **v0.1 core locale** | Match tra bot JS in browser e CLI, replay, test. Repo pubblico su GitHub. |
 | ✅ Fatto 2026-11-28 | **v0.2 dev tools** | Watch mode (il tuo IDE), tipi per autocomplete, debugger a tick, save/load replay, env Python, GitHub Pages, scambi di posto permessi. |
-| Mese 2 | **v0.3 seconda modalità** | Prototipi Radio Silence e Fuel, playtest, se ne tiene una. |
+| ✅ Fatto 2026-11-28 | **v0.3 seconda modalità** | Radio Silence giocabile (CLI + arena), un sandbox per agente, selettore modalità. Fuel rimandata (vedi sotto). |
 | Mesi 3–4 | **v0.5 online** | Ladder: login GitHub, sandbox sicuro, coda match, rating, replay pubblici. |
 | Mese 5+ | **v1.0** | MCP server, Agent League, stagioni, GitHub Action "CI per il bot". |
 
@@ -121,6 +121,38 @@ log per tick di entrambi i bot, bottone **"Copia prompt per AI"** (AGENTS.md + t
 - **Env Python**: scritto ma non provato con Python vero (non installato su questa macchina);
   il protocollo `env.mjs` è testato da Node.
 
+## v0.3 — esito playtest
+
+**Radio Silence** (20 partite per riga, chatter = protocollo semplice + relay della base):
+
+| impostazioni | chatter vince | media chatter | media loner |
+|---|---|---|---|
+| default (vista 4, densità 12%) | 13/20 | 317 | 292 |
+| vista 3, densità 6% | 10/20 | 399 | 382 |
+| vista 2, densità 5% | 6/20 | 344 | 370 |
+
+Cosa si è imparato:
+- Con il protocollo di esempio la radio dà poco vantaggio. Non dimostra che la modalità non
+  funzioni: dimostra che il protocollo è ingenuo. Serve un bot "campione" con protocollo serio per
+  capire quanto vale la comunicazione.
+- Primo problema emerso: copie dello stesso codice scelgono tutte la stessa casella e si
+  bloccano per sempre. È il cuore della modalità (coordinarsi senza memoria condivisa), ma va
+  spiegato bene ai nuovi giocatori (fatto in AGENTS.md).
+- Le unità esplorano poco: l'energia al centro resta intatta. Possibile ritocco: base con vista
+  più ampia, o energia più ricca al centro per premiare chi coordina spedizioni.
+- Punteggi ~5 volte più bassi di Harvest: normale con vista limitata, da tenere presente per il
+  bilanciamento.
+
+**Fuel** rimandata alla fase 2: misurare il costo del pensiero in modo deterministico richiede di
+contare le istruzioni (QuickJS/WASM). Col tempo reale la stessa partita darebbe risultati diversi,
+violando il pilastro del determinismo. Il sandbox QuickJS serve comunque per l'online: Fuel arriva
+"gratis" dopo.
+
+**Decisione tua:** tenere Radio Silence come seconda modalità ufficiale? Il mio consiglio: sì,
+ma prima scrivere un bot campione col protocollo serio (autenticazione, assegnazione dei
+compiti) per capire se la comunicazione decide davvero le partite.
+
 ## Prossimo passo concreto
 
-v0.3: prototipare Radio Silence e Fuel (IDEAS.md) come mod, playtest, tenerne una.
+v0.5 online (fase 2): sandbox QuickJS-wasm, server ladder, login GitHub. Oppure, prima, il bot
+campione di Radio Silence per chiudere il playtest.

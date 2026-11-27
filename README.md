@@ -3,7 +3,7 @@
 > An open-source game where the only controller is your code. Write a bot, train it, watch it
 > fight, make it better than everyone else's.
 
-**Status: v0.2, local prototype.** Browser arena and CLI work; the online ladder is on the
+**Status: v0.3, local prototype.** Browser arena and CLI work; the online ladder is on the
 [roadmap](DESIGN.md#roadmap). "Fucina" (Italian for *forge*) is a working name.
 
 ## Quick start
@@ -23,6 +23,13 @@ Two swarms on a symmetric 24×24 map. Units harvest energy by standing still, ba
 onto their base, and can punch adjacent enemies (who drop their cargo). Spawning a unit costs
 banked energy, and **only banked energy scores**, so every spawn is a bet. 300 ticks, highest
 bank wins. Full rules: [AGENTS.md](AGENTS.md#rules-of-harvest).
+
+## Second mode: Radio Silence (prototype)
+
+Same game, but every unit runs its **own isolated copy** of your code and sees only 4 tiles around
+it. Teammates share no memory: they coordinate only by radio, 8 bytes per message, and the enemy
+hears everything. Designing (and securing) the protocol is the game.
+[Rules](AGENTS.md#radio-silence-mode-radio).
 
 ## Your first bot
 

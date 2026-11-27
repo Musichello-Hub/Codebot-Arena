@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { runMatch } from './src/engine.js';
 import { jsBot, processBot } from './src/sandbox-node.js';
+import { swarm, agentSeed } from './src/swarm.js';
 
 const { values: o, positionals: specs } = parseArgs({
   allowPositionals: true,
@@ -27,19 +28,22 @@ if (o.help || specs.length < 2) {
   --games N        games per pairing, sides alternate each game (default 1)
   --seed N         first seed; game g uses seed+g (default 1)
   --ticks N        override match length
-  --mode file.js   load a different game mode (a mod)
+  --mode M         built-in mode (harvest, radio) or path to a mod file
   --replay f.json  save the last match's replay
   -q, --quiet      only print the final table
 
 examples:
   node cli.mjs bots/greedy.js bots/raider.js --games 10
-  node cli.mjs mybot.js "cmd:python mybot.py" --replay out.json`);
+  node cli.mjs mybot.js "cmd:python mybot.py" --replay out.json
+  node cli.mjs bots/radio-chatter.js bots/radio-loner.js --mode radio --games 10`);
   process.exit(specs.length < 2 && !o.help ? 1 : 0);
 }
 
-const mode = await import(o.mode ? pathToFileURL(resolve(o.mode)).href : './src/modes/harvest.js');
+const builtin = !o.mode || /^\w+$/.test(o.mode);
+const mode = await import(builtin ? `./src/modes/${o.mode ?? 'harvest'}.js` : pathToFileURL(resolve(o.mode)).href);
 const names = specs.map(s => (s.startsWith('cmd:') ? s.slice(4) : basename(s)));
-const load = (spec, seed) => (spec.startsWith('cmd:') ? processBot(spec.slice(4)) : jsBot(readFileSync(spec, 'utf8'), { seed }));
+const one = (spec, seed) => (spec.startsWith('cmd:') ? processBot(spec.slice(4)) : jsBot(readFileSync(spec, 'utf8'), { seed }));
+const load = (spec, seed) => (mode.agents ? swarm(id => one(spec, agentSeed(seed, id))) : one(spec, seed));
 const stats = specs.map(() => ({ wins: 0, draws: 0, losses: 0, errors: 0, score: 0 }));
 const config = o.ticks ? { maxTicks: +o.ticks } : {};
 

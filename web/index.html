@@ -10,14 +10,13 @@
   <header>
     <h1>fucina<span>.arena</span></h1>
     <nav>
-      <label>vs
-        <select id="opponent">
-          <option value="raider">raider</option>
-          <option value="greedy">greedy</option>
-          <option value="random">random</option>
-          <option value="self">your own code</option>
+      <label>mode
+        <select id="mode">
+          <option value="harvest">Harvest</option>
+          <option value="radio">Radio Silence</option>
         </select>
       </label>
+      <label>vs <select id="opponent"></select></label>
       <label>seed <input id="seed" type="number" value="1" min="1"></label>
       <button id="run" title="Ctrl+Enter">Run ▶</button>
       <button id="ai" class="ghost" title="Copies the API docs and your code, ready to paste into any AI chat">Copy AI prompt</button>

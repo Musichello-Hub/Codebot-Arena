@@ -70,6 +70,41 @@ Each tick resolves in this order:
 Tips: a unit sitting on your base blocks your spawns. A unit that walks into a unit that is not
 moving stays stuck until one of them changes plan (the example bots step aside in `toward()`).
 
+## Radio Silence (mode `radio`)
+
+Same map, economy and combat as Harvest, but **every agent runs its own isolated copy of your code**:
+each unit, plus one agent for the base. Copies share nothing, not even top-level variables. Each
+agent sees only what is near it, and the team coordinates **only by radio**, which the enemy hears too.
+
+`tick(view)` gets one agent's view and returns that agent's command:
+
+| field | meaning |
+|---|---|
+| `role` | `'unit'` or `'base'` |
+| `self` | (units) your own unit `{id, player, x, y, hp, carry}` |
+| `bank` | (base only) your banked energy |
+| `base` | your base position (every agent knows it) |
+| `tiles` | `{x, y, energy}[]` within `config.vision` (4, Manhattan distance) |
+| `units` | units of both teams within vision |
+| `inbox` | `{x, y, data}[]`: messages sent last tick within `config.radioRange` (8) of you |
+| `me, tick, width, height, config` | as in Harvest |
+
+Commands: a unit returns `{ move?, attack?, say? }`, the base returns `{ spawn?, say? }`. `say` is
+up to `config.radioBytes` (8) integers, sent as bytes (`n & 255`), heard next tick by **every** agent
+in range, enemies included. A message carries the sender's position but not its team: telling
+friend from foe, and resisting forged messages, is up to your protocol. A unit that only talks still
+harvests. Example bots: `bots/radio-loner.js` (never talks) and `bots/radio-chatter.js` (announces
+energy, the base relays).
+
+Things that bite: copies of the same code make the same choice, so two teammates will keep bumping
+into the same tile unless you break ties (the examples move randomly after a cancelled move). An
+agent hears its own message next tick.
+
+```
+node cli.mjs bots/radio-chatter.js bots/radio-loner.js --mode radio --games 10
+```
+In the arena pick "Radio Silence" in the mode menu; in watch mode add `&mode=radio` to the URL.
+
 ## Developer tools
 
 - **Your own editor (watch mode).** Put your bot anywhere in the project, e.g. `mybots/me.js`, run
@@ -129,7 +164,12 @@ the mode's snapshot plus `log[player][]`.
 
 ## Writing a mod (a game mode)
 
-A mode is one ES module. `src/modes/harvest.js` is the reference. Load yours with `--mode file.js`.
+A mode is one ES module. `src/modes/harvest.js` is the reference; `src/modes/radio.js` shows how to
+build a mode on top of another one. Load yours with `--mode file.js`.
+
+If the mode exports `agents = true`, `observe` returns `{ [agentId]: view }` and `step` receives
+`{ [agentId]: command }` per player; the runners then give each agent its own sandbox
+(`src/swarm.js`). To show a mode in the arena, add it to `MODES` in `web/app.js`.
 
 ```js
 export const name = 'my-mode';
@@ -155,6 +195,7 @@ Mode rules:
 src/engine.js        runMatch(mode, bots, { seed, ...config }) -> replay
 src/modes/           game modes
 src/sandbox-node.js  jsBot (node:vm), processBot (stdin/stdout)
+src/swarm.js         one sandbox per agent, for agent modes
 src/rng.js           seeded PRNG
 web/                 browser arena (Worker per bot)
 bots/                example bots

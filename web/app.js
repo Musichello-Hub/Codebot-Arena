@@ -1,16 +1,40 @@
 import { runMatch } from '../src/engine.js';
 import { rng } from '../src/rng.js';
-import * as mode from '../src/modes/harvest.js';
+import { swarm, agentSeed } from '../src/swarm.js';
+import * as harvest from '../src/modes/harvest.js';
+import * as radio from '../src/modes/radio.js';
+
+// To add a mode to the arena: import it and list its starter bot and opponents here.
+const MODES = {
+  harvest: { mode: harvest, starter: 'greedy', opponents: ['raider', 'greedy', 'random'] },
+  radio: { mode: radio, starter: 'radio-loner', opponents: ['radio-chatter', 'radio-loner'] },
+};
 
 const $ = id => document.getElementById(id);
 const code = $('code'), ctx = $('view').getContext('2d');
-const KEY = 'fucina.code';
-const watchPath = new URLSearchParams(location.search).get('bot'); // ?bot=mybots/x.js → watch mode
+const params = new URLSearchParams(location.search);
+const watchPath = params.get('bot'); // ?bot=mybots/x.js → watch mode
+let mode, KEY;
 let replay = null, names = [], frame = 0, timer = 0;
 let trace = []; // per tick, what your bot saw and answered: [{ obs, out }]
 
 const fetchBot = name => fetch(`../bots/${name}.js`).then(r => r.text());
-code.value = localStorage.getItem(KEY) ?? (await fetchBot('greedy'));
+
+async function setMode(name) {
+  const m = MODES[name] ?? MODES.harvest;
+  mode = m.mode;
+  KEY = `fucina.code.${mode.name}`;
+  $('mode').value = mode.name;
+  $('opponent').replaceChildren(...[...m.opponents, 'self'].map(o => new Option(o === 'self' ? 'your own code' : o, o)));
+  const legacy = mode === harvest ? localStorage.getItem('fucina.code') : null; // saved by v0.1/v0.2
+  if (!watchPath) code.value = localStorage.getItem(KEY) ?? legacy ?? (await fetchBot(m.starter));
+  params.set('mode', mode.name);
+  history.replaceState(null, '', `?${params}`);
+  replay = null;
+  stop();
+  $('slider').disabled = $('play').disabled = $('export').disabled = true;
+  preview();
+}
 
 function status(msg, error = false) {
   $('status').textContent = msg;
@@ -38,13 +62,26 @@ function workerBot(src, seed, timeoutMs = 100) {
   return bot;
 }
 
+// A player's bot for the current mode: one Worker, or one Worker per agent (unit) in agent modes.
+// Call init() first: it compiles once so syntax errors surface before the match.
+function playerBot(src, seed) {
+  if (!mode.agents) return workerBot(src, seed);
+  const p = swarm(async id => {
+    const b = workerBot(src, agentSeed(seed, id));
+    const r = await b.init();
+    return r.error ? Object.assign(() => ({ actions: {}, error: r.error }), { close: b.close }) : b;
+  });
+  p.init = async () => { const b = workerBot(src, seed); try { return await b.init(); } finally { b.close(); } };
+  return p;
+}
+
 async function run() {
   if (!watchPath) localStorage.setItem(KEY, code.value);
   stop();
   $('run').disabled = true;
   const seed = Math.max(1, Math.floor(+$('seed').value) || 1);
   const opp = $('opponent').value;
-  const bots = [code.value, opp === 'self' ? code.value : await fetchBot(opp)].map((src, p) => workerBot(src, seed * 2 + p));
+  const bots = [code.value, opp === 'self' ? code.value : await fetchBot(opp)].map((src, p) => playerBot(src, seed * 2 + p));
   try {
     status('compiling…');
     const [mine, theirs] = (await Promise.all(bots.map(b => b.init()))).map(r => r.error);
@@ -111,7 +148,7 @@ function inspect() {
 async function rerun() {
   const t = trace[frame];
   if (!t) return;
-  const bot = workerBot(code.value, replay.seed * 2);
+  const bot = playerBot(code.value, replay.seed * 2);
   $('now').textContent = 'running…';
   try {
     const init = await bot.init();
@@ -155,8 +192,8 @@ async function importReplay(file) {
       Number.isInteger(f?.width) && Number.isInteger(f?.height) && Array.isArray(f.energy) &&
       Array.isArray(f.units) && Array.isArray(f.bank) && Array.isArray(f.bases) && Array.isArray(f.log));
     if (!ok) throw new Error('not a Fucina replay');
-    if (r.mode !== mode.name) throw new Error(`replay is for mode "${r.mode}", this arena shows "${mode.name}"`);
-    stop();
+    if (!Object.hasOwn(MODES, r.mode)) throw new Error(`unknown mode "${r.mode}"`);
+    if (r.mode !== mode.name) await setMode(r.mode);
     load(r);
     status(`Loaded ${file.name}: ${r.scores?.join('–') ?? ''}`);
   } catch (e) {
@@ -180,6 +217,7 @@ async function watch(last = null) {
 }
 
 $('run').onclick = run;
+$('mode').onchange = e => setMode(e.target.value);
 $('play').onclick = () => (timer ? stop() : play());
 $('slider').oninput = e => { stop(); show(+e.target.value); };
 $('speed').onchange = () => timer && play();
@@ -191,7 +229,7 @@ $('inspect').ontoggle = () => replay && $('inspect').open && inspect();
 $('rerun').onclick = rerun;
 $('reset').onclick = async () => {
   if (!confirm('Replace your code with the starter bot?')) return;
-  code.value = await fetchBot('greedy');
+  code.value = await fetchBot(MODES[mode.name].starter);
   localStorage.removeItem(KEY);
 };
 $('ai').onclick = async () => {
@@ -216,7 +254,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); stop(); show(frame + (e.key === 'ArrowRight' ? 1 : -1)); }
 });
 
-preview();
+await setMode(params.get('mode'));
 if (watchPath) {
   code.readOnly = true;
   $('reset').disabled = true;

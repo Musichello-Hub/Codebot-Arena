@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { runMatch } from '../src/engine.js';
 import { rng } from '../src/rng.js';
 import * as harvest from '../src/modes/harvest.js';
+import * as radio from '../src/modes/radio.js';
 import { jsBot, processBot } from '../src/sandbox-node.js';
+import { swarm, agentSeed } from '../src/swarm.js';
 
 const src = name => readFileSync(new URL(`../bots/${name}.js`, import.meta.url), 'utf8');
 const play = (a, b, seed, opts = {}) =>
@@ -75,6 +77,36 @@ test('training env: an outside driver plays a whole episode', async () => {
   assert.deepEqual(msgs.map(m => m.done), [false, false, false, true]);
   assert.equal(msgs[0].obs.me, 0);
   assert.equal(msgs[3].scores.length, 2);
+});
+
+const team = (code, seed) => swarm(id => jsBot(code, { seed: agentSeed(seed, id) }));
+
+test('radio: same seed gives the same replay', async () => {
+  const play = () => runMatch(radio, [team(src('radio-chatter'), 2), team(src('radio-loner'), 3)], { seed: 4, maxTicks: 60 });
+  assert.deepEqual(await play(), await play());
+});
+
+test('radio: each unit runs isolated, sees only nearby, hears radio in range', async () => {
+  // every agent counts its own calls: with shared memory the counters would run together
+  const bot = `let n = 0; function tick(v) {
+    console.log(++n, v.units.filter(u => u.player !== v.me).length, v.inbox.length);
+    return v.role === 'base' ? { spawn: true, say: [1, 2, 300] } : { move: 'E' }; }`;
+  const r = await runMatch(radio, [team(bot, 1), team(bot, 2)], { seed: 1, maxTicks: 3 });
+  // decisions at tick 2 of player 0: base and unit 1 since tick 0, unit 3 born at tick 0, unit 5 at tick 1
+  const seen = Object.fromEntries(r.frames[3].log[0].map(l => { const [id, ...nums] = l.slice(1).split(' '); return [id, nums.map(Number)]; }));
+  assert.deepEqual(seen, {
+    base: [3, 0, 1], 1: [3, 0, 1], 3: [2, 0, 1], 5: [1, 0, 1], // calls, enemies in view, messages heard
+  });
+  assert.deepEqual(r.frames[1].radio[0].data, [1, 2, 300 & 255]);
+});
+
+test('radio: commands for enemy agents and junk are ignored', () => {
+  const w = radio.setup({ players: 2, random: rng(1) });
+  const enemy = w.units.find(u => u.player === 1);
+  const before = { x: enemy.x, y: enemy.y };
+  for (const junk of [null, 5, { [enemy.id]: { move: 'N' } }, { base: { say: 'x', spawn: 'yes' } }, { base: { say: [{}] } }]) radio.step(w, [junk, {}]);
+  assert.deepEqual({ x: enemy.x, y: enemy.y }, before);
+  assert.equal(w.units.length, 2);
 });
 
 test('any-language bots work over stdin/stdout', async () => {

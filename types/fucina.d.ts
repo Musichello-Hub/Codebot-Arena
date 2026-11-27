@@ -56,5 +56,59 @@ interface Commands {
   units?: Record<number, UnitCommand>;
 }
 
+// ---- Radio Silence: one copy of your code per agent (each unit, and the base) ----
+
+interface RadioConfig extends Config {
+  vision: number;
+  radioRange: number;
+  radioBytes: number;
+}
+
+interface Message {
+  /** where the sender stood; the sender's team is NOT given */
+  x: number;
+  y: number;
+  /** bytes, 0..255 */
+  data: number[];
+}
+
+interface ViewCommon {
+  me: number;
+  tick: number;
+  width: number;
+  height: number;
+  config: RadioConfig;
+  /** your base position, known to every agent */
+  base: { x: number; y: number };
+  /** tiles within `vision` (Manhattan distance) */
+  tiles: { x: number; y: number; energy: number }[];
+  /** units within `vision`, both teams */
+  units: Unit[];
+  /** messages sent last tick within `radioRange` */
+  inbox: Message[];
+}
+
+interface UnitView extends ViewCommon {
+  role: 'unit';
+  self: Unit;
+}
+
+interface BaseView extends ViewCommon {
+  role: 'base';
+  /** your banked energy (only the base knows it) */
+  bank: number;
+}
+
+type AgentView = UnitView | BaseView;
+
+/** Units: optional move or attack plus optional radio. Base: optional spawn plus optional radio. */
+interface AgentCommand {
+  move?: Dir;
+  attack?: Dir;
+  spawn?: boolean;
+  /** up to `radioBytes` integers, each sent as a byte (value & 255) */
+  say?: number[];
+}
+
 /** Bots have console.log only (no DOM, no Node APIs). */
 declare const console: { log(...args: unknown[]): void };
