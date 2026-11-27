@@ -1,6 +1,7 @@
 // Wanders at random. The baseline every bot should beat.
 const DIRS = ['N', 'S', 'E', 'W'];
 
+/** @param {Obs} obs @returns {Commands} */
 function tick(obs) {
   const units = {};
   for (const u of obs.units) {

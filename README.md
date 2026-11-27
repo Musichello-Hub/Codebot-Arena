@@ -3,7 +3,7 @@
 > An open-source game where the only controller is your code. Write a bot, train it, watch it
 > fight, make it better than everyone else's.
 
-**Status: v0.1, local prototype.** Browser arena and CLI work; the online ladder is on the
+**Status: v0.2, local prototype.** Browser arena and CLI work; the online ladder is on the
 [roadmap](DESIGN.md#roadmap). "Fucina" (Italian for *forge*) is a working name.
 
 ## Quick start
@@ -45,13 +45,17 @@ Open the arena, edit the code on the left, press **Ctrl+Enter**, scrub the repla
 
 ## For developers
 
+- **Your editor**: open `/web/?bot=mybots/me.js` and the arena re-runs every time you save. Types in
+  [types/fucina.d.ts](types/fucina.d.ts) give autocomplete in VS Code.
+- **Debugger**: for any tick, see the exact observation your bot got, what it answered, and what
+  your edited code would answer instead.
 - **Same code everywhere**: a bot runs unchanged in the browser (Web Worker) and the CLI (`node:vm`).
 - **Deterministic**: same seed and same bots give the same match, bit for bit. `Math.random` is
   seeded inside bots too.
 - **Any language**: locally, a bot can be any program speaking JSON lines on stdin/stdout. See
   [bots/external-example.mjs](bots/external-example.mjs) and the Python snippet in AGENTS.md.
-- **Training**: run thousands of headless matches, export replays as JSON, plug your RL loop into
-  the stdin/stdout protocol.
+- **Training**: run thousands of headless matches, export replays as JSON, or train with RL through
+  the dependency-free Gymnasium-style env in [python/fucina_env.py](python/fucina_env.py).
   ```
   node cli.mjs mybot.js bots/raider.js --games 100 -q
   node cli.mjs "cmd:python mybot.py" bots/greedy.js --replay out.json
@@ -60,6 +64,11 @@ Open the arena, edit the code on the left, press **Ctrl+Enter**, scrub the repla
   own with `--mode my-mode.js`. Guide: [AGENTS.md](AGENTS.md#writing-a-mod-a-game-mode).
 - **AI-friendly**: [AGENTS.md](AGENTS.md) is written for humans and models. The arena's
   **Copy AI prompt** button puts the docs plus your code on the clipboard for any AI chat.
+
+## Play online without installing
+
+The arena is static files. On GitHub: Settings → Pages → deploy from branch `main`, folder `/`.
+The arena opens at `https://<user>.github.io/<repo>/`. (Watch mode needs the local server.)
 
 ## Docs
 

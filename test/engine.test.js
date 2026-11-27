@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { runMatch } from '../src/engine.js';
 import { rng } from '../src/rng.js';
@@ -44,6 +46,15 @@ test('bots cannot command enemy units; colliding moves are cancelled', () => {
   assert.equal(b.y, 5);
 });
 
+test('units can swap tiles', () => {
+  const w = harvest.setup({ players: 2, random: rng(1) });
+  const [a, b] = w.units;
+  Object.assign(a, { x: 5, y: 5 });
+  Object.assign(b, { x: 6, y: 5 });
+  harvest.step(w, [{ units: { [a.id]: { move: 'E' } } }, { units: { [b.id]: { move: 'W' } } }]);
+  assert.deepEqual([a.x, b.x], [6, 5]);
+});
+
 test('garbage actions are ignored, not crashes', () => {
   const w = harvest.setup({ players: 2, random: rng(1) });
   for (const junk of [null, 5, 'x', [], { units: null }, { units: { 1: { move: 'constructor' }, 2: 7 } }, { spawn: 'yes' }]) {
@@ -51,6 +62,19 @@ test('garbage actions are ignored, not crashes', () => {
   }
   assert.equal(w.units.length, 2);
   assert.equal(w.tick, 7);
+});
+
+test('training env: an outside driver plays a whole episode', async () => {
+  const env = spawn(process.execPath, [fileURLToPath(new URL('../env.mjs', import.meta.url)), '--ticks', '3']);
+  const msgs = [];
+  for await (const line of createInterface({ input: env.stdout })) {
+    const msg = JSON.parse(line);
+    msgs.push(msg);
+    if (!msg.done) env.stdin.write(JSON.stringify({ spawn: true }) + '\n');
+  }
+  assert.deepEqual(msgs.map(m => m.done), [false, false, false, true]);
+  assert.equal(msgs[0].obs.me, 0);
+  assert.equal(msgs[3].scores.length, 2);
 });
 
 test('any-language bots work over stdin/stdout', async () => {

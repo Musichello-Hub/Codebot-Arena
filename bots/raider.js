@@ -1,6 +1,7 @@
 // Harvests like greedy, punches any adjacent enemy, and sends every third unit hunting.
 const DIRS = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };
 
+/** @param {Obs} obs @returns {Commands} */
 function tick(obs) {
   const { me, width, height, energy, units, bases, bank, config } = obs;
   const blocked = new Set(units.map(u => u.y * width + u.x));

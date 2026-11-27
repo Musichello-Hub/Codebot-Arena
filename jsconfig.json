@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2022"],
+    "checkJs": false
+  },
+  "include": ["bots/*.js", "mybots/**/*.js", "types/*.d.ts"]
+}

@@ -64,7 +64,8 @@ export function step(world, actions) {
   for (const u of world.units) if (u.hp <= 0) energy[u.y * w + u.x] += u.carry;
   const alive = (world.units = world.units.filter(u => u.hp > 0));
 
-  // 2. moves resolve simultaneously: cancelled if off-map, swapping, or landing on a shared tile
+  // 2. moves resolve simultaneously: cancelled if off-map or landing on a shared tile.
+  // Swaps are allowed on purpose: cancelling them deadlocked naive bots head-on forever.
   const dest = new Map(alive.map(u => [u, { x: u.x, y: u.y }]));
   const moving = new Set();
   for (const u of alive) {
@@ -77,10 +78,6 @@ export function step(world, actions) {
     moving.add(u);
   }
   const cancel = u => { dest.set(u, { x: u.x, y: u.y }); moving.delete(u); };
-  for (const u of [...moving]) for (const v of [...moving]) {
-    const du = dest.get(u), dv = dest.get(v);
-    if (u !== v && du.x === v.x && du.y === v.y && dv.x === u.x && dv.y === u.y) { cancel(u); cancel(v); }
-  }
   // each pass cancels at least one mover and stationary units never share a tile, so this ends
   for (let changed = true; changed;) {
     changed = false;

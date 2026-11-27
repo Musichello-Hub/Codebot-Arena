@@ -1,6 +1,6 @@
 {
   "name": "fucina",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Open-source game where the only controller is your code: write, train and battle bots.",
   "type": "module",
   "license": "MIT",

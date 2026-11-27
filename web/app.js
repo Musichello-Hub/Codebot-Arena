@@ -5,7 +5,9 @@ import * as mode from '../src/modes/harvest.js';
 const $ = id => document.getElementById(id);
 const code = $('code'), ctx = $('view').getContext('2d');
 const KEY = 'fucina.code';
+const watchPath = new URLSearchParams(location.search).get('bot'); // ?bot=mybots/x.js → watch mode
 let replay = null, names = [], frame = 0, timer = 0;
+let trace = []; // per tick, what your bot saw and answered: [{ obs, out }]
 
 const fetchBot = name => fetch(`../bots/${name}.js`).then(r => r.text());
 code.value = localStorage.getItem(KEY) ?? (await fetchBot('greedy'));
@@ -37,7 +39,7 @@ function workerBot(src, seed, timeoutMs = 100) {
 }
 
 async function run() {
-  localStorage.setItem(KEY, code.value);
+  if (!watchPath) localStorage.setItem(KEY, code.value);
   stop();
   $('run').disabled = true;
   const seed = Math.max(1, Math.floor(+$('seed').value) || 1);
@@ -49,21 +51,31 @@ async function run() {
     if (mine || theirs) return status(mine ? `your bot: ${mine}` : `opponent: ${theirs}`, true);
     status('running match…');
     const t0 = performance.now();
-    replay = await runMatch(mode, bots, { seed });
-    names = ['you', opp === 'self' ? 'you (mirror)' : opp];
-    const [a, b] = replay.scores;
-    const bad = replay.frames.filter(f => f.log[0].some(l => l.startsWith('ERROR'))).length;
-    const verdict = replay.winner === 0 ? 'You win' : replay.winner === 1 ? 'You lose' : 'Draw';
+    const t = [];
+    const recorded = async obs => { const out = await bots[0](obs); t.push({ obs, out }); return out; };
+    const r = await runMatch(mode, [recorded, bots[1]], { seed });
+    const [a, b] = r.scores;
+    const bad = r.frames.filter(f => f.log[0].some(l => l.startsWith('ERROR'))).length;
+    const verdict = r.winner === 0 ? 'You win' : r.winner === 1 ? 'You lose' : 'Draw';
     status(`${verdict} ${a}–${b} · ${Math.round(performance.now() - t0)} ms` + (bad ? ` · your bot errored on ${bad} ticks, scrub the log` : ''), bad > 0);
-    $('slider').max = replay.frames.length - 1;
-    $('slider').disabled = $('play').disabled = false;
-    show(0);
-    play();
+    load({ ...r, names: ['you', opp === 'self' ? 'you (mirror)' : opp] }, t);
   } finally {
     bots.forEach(b => b.close());
     $('run').disabled = false;
   }
 }
+
+function load(r, t = []) {
+  replay = r;
+  trace = t;
+  names = r.names ?? ['player 0', 'player 1'];
+  $('slider').max = r.frames.length - 1;
+  $('slider').disabled = $('play').disabled = $('export').disabled = false;
+  show(0);
+  play();
+}
+
+const pretty = v => JSON.stringify(v, (k, x) => (Array.isArray(x) && typeof x[0] === 'number' ? `[${x}]` : x), 1);
 
 function show(i) {
   frame = Math.max(0, Math.min(i, replay.frames.length - 1));
@@ -79,6 +91,34 @@ function show(i) {
   }));
   const lines = f.log.flatMap((l, p) => l.map(x => `[${names[p]}] ${x}`));
   $('log').textContent = lines.join('\n') || '(nothing logged this tick: console.log() inside tick() shows up here)';
+  if ($('inspect').open) inspect();
+}
+
+function inspect() {
+  const t = trace[frame];
+  $('rerun').disabled = !t;
+  $('now').textContent = '';
+  if (!t) {
+    $('obs').textContent = $('was').textContent = trace.length
+      ? '(last frame: the match is over, the bot is not asked anymore)'
+      : '(only for matches run in this tab, not for loaded replays)';
+    return;
+  }
+  $('obs').textContent = pretty(t.obs);
+  $('was').textContent = pretty(t.out);
+}
+
+async function rerun() {
+  const t = trace[frame];
+  if (!t) return;
+  const bot = workerBot(code.value, replay.seed * 2);
+  $('now').textContent = 'running…';
+  try {
+    const init = await bot.init();
+    $('now').textContent = pretty(init.error ? init : await bot(t.obs));
+  } finally {
+    bot.close();
+  }
 }
 
 function play() {
@@ -100,11 +140,55 @@ function preview() {
   mode.draw(ctx, mode.snapshot(mode.setup({ players: 2, random: rng(seed) })));
 }
 
+function exportReplay() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(replay)], { type: 'application/json' }));
+  a.download = `fucina-${replay.mode}-seed${replay.seed}.replay.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+async function importReplay(file) {
+  try {
+    const r = JSON.parse(await file.text());
+    const ok = Array.isArray(r?.frames) && r.frames.length > 0 && r.frames.every(f =>
+      Number.isInteger(f?.width) && Number.isInteger(f?.height) && Array.isArray(f.energy) &&
+      Array.isArray(f.units) && Array.isArray(f.bank) && Array.isArray(f.bases) && Array.isArray(f.log));
+    if (!ok) throw new Error('not a Fucina replay');
+    if (r.mode !== mode.name) throw new Error(`replay is for mode "${r.mode}", this arena shows "${mode.name}"`);
+    stop();
+    load(r);
+    status(`Loaded ${file.name}: ${r.scores?.join('–') ?? ''}`);
+  } catch (e) {
+    status(`Could not load ${file.name}: ${e.message}`, true);
+  }
+}
+
+// Watch mode: edit the bot in your own IDE, the arena re-runs on every save.
+async function watch(last = null) {
+  if (!$('run').disabled) { // mid-match changes are picked up on the next poll
+    const src = await fetch(new URL(`../${watchPath}`, location.href), { cache: 'no-store' })
+      .then(r => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .catch(e => { status(`watch: cannot read ${watchPath} (${e.message}). Path is relative to the project root.`, true); return last; });
+    if (src !== last) {
+      last = src;
+      code.value = src;
+      run();
+    }
+  }
+  setTimeout(() => watch(last), 1000);
+}
+
 $('run').onclick = run;
 $('play').onclick = () => (timer ? stop() : play());
 $('slider').oninput = e => { stop(); show(+e.target.value); };
 $('speed').onchange = () => timer && play();
-$('seed').oninput = () => { replay = null; $('slider').disabled = $('play').disabled = true; preview(); };
+$('seed').oninput = () => { replay = null; $('slider').disabled = $('play').disabled = $('export').disabled = true; preview(); };
+$('export').onclick = exportReplay;
+$('load').onclick = () => $('import').click();
+$('import').onchange = e => { if (e.target.files[0]) importReplay(e.target.files[0]); e.target.value = ''; };
+$('inspect').ontoggle = () => replay && $('inspect').open && inspect();
+$('rerun').onclick = rerun;
 $('reset').onclick = async () => {
   if (!confirm('Replace your code with the starter bot?')) return;
   code.value = await fetchBot('greedy');
@@ -120,10 +204,10 @@ $('ai').onclick = async () => {
     status('Clipboard blocked by the browser. Open AGENTS.md and copy it by hand.', true);
   }
 };
-code.addEventListener('input', () => localStorage.setItem(KEY, code.value));
+code.addEventListener('input', () => !watchPath && localStorage.setItem(KEY, code.value));
 code.addEventListener('keydown', e => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); }
-  else if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); code.setRangeText('  ', code.selectionStart, code.selectionEnd, 'end'); }
+  else if (e.key === 'Tab' && !e.shiftKey && !code.readOnly) { e.preventDefault(); code.setRangeText('  ', code.selectionStart, code.selectionEnd, 'end'); }
   else if (e.key === 'Escape') code.blur();
 });
 document.addEventListener('keydown', e => {
@@ -133,3 +217,9 @@ document.addEventListener('keydown', e => {
 });
 
 preview();
+if (watchPath) {
+  code.readOnly = true;
+  $('reset').disabled = true;
+  status(`Watching ${watchPath}: save the file in your editor and the match re-runs.`);
+  watch();
+}

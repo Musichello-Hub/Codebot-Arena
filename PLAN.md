@@ -7,7 +7,7 @@ Obiettivo dei prossimi mesi, a tappe. Ogni tappa finisce con qualcosa di giocabi
 | Quando | Tappa | Risultato |
 |---|---|---|
 | ✅ Fatto 2026-11-28 | **v0.1 core locale** | Match tra bot JS in browser e CLI, replay, test. Repo pubblico su GitHub. |
-| Settimane 2–4 | **v0.2 dev tools** | Editor vero, debugger a tick, export replay, gym Python, arena su GitHub Pages. |
+| ✅ Fatto 2026-11-28 | **v0.2 dev tools** | Watch mode (il tuo IDE), tipi per autocomplete, debugger a tick, save/load replay, env Python, GitHub Pages, scambi di posto permessi. |
 | Mese 2 | **v0.3 seconda modalità** | Prototipi Radio Silence e Fuel, playtest, se ne tiene una. |
 | Mesi 3–4 | **v0.5 online** | Ladder: login GitHub, sandbox sicuro, coda match, rating, replay pubblici. |
 | Mese 5+ | **v1.0** | MCP server, Agent League, stagioni, GitHub Action "CI per il bot". |
@@ -111,8 +111,16 @@ log per tick di entrambi i bot, bottone **"Copia prompt per AI"** (AGENTS.md + t
 3. **Lingua del repo**: consiglio README/doc in inglese (più contributori), note interne libere.
 4. **Prima modalità originale** dopo Harvest: Radio Silence o Fuel (vedi IDEAS.md).
 
+## Rimandato dalla v0.2 (e perché)
+
+- **Editor nell'arena (CodeMirror/Monaco)**: richiede una dipendenza da CDN. Watch mode + tipi danno
+  già il tuo IDE vero; rivalutare se i nuovi utenti restano nel browser.
+- **What-if fork** (ri-giocare la partita da un tick con codice nuovo): serve ricostruire anche lo
+  stato interno dell'avversario. Il debugger attuale copre il caso di un tick singolo.
+- **Share via URL**, **fog of war**, **editor mappe**: passano alla v0.3 insieme alle nuove modalità.
+- **Env Python**: scritto ma non provato con Python vero (non installato su questa macchina);
+  il protocollo `env.mjs` è testato da Node.
+
 ## Prossimo passo concreto
 
-v0.1 implementata (7 test verdi). Ora: `git init`, primo commit, repo pubblico su GitHub, poi v0.2.
-Nota emersa nei test: i bot ingenui si bloccano frontalmente per sempre (regola corretta, ma
-punisce i principianti) — valutare in v0.2 se tenerla o aggiungere una risoluzione più morbida.
+v0.3: prototipare Radio Silence e Fuel (IDEAS.md) come mod, playtest, tenerne una.

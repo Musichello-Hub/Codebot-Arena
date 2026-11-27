@@ -40,6 +40,22 @@
       </div>
       <div id="score"></div>
       <pre id="log" aria-label="Bot logs for this tick"></pre>
+      <div class="controls">
+        <button id="export" class="ghost" disabled>Save replay</button>
+        <button id="load" class="ghost">Load replay</button>
+        <input id="import" type="file" accept=".json,application/json" hidden>
+      </div>
+      <details id="inspect">
+        <summary>Debugger: what your bot saw at this tick</summary>
+        <p class="hint">Re-run sends this exact observation to the code in the editor. It starts fresh: top-level variables and <code>Math.random</code> are not where they were in the match.</p>
+        <button id="rerun">Re-run this tick with editor code</button>
+        <div class="cols">
+          <div><h3>in the match</h3><pre id="was"></pre></div>
+          <div><h3>with editor code</h3><pre id="now"></pre></div>
+        </div>
+        <h3>obs</h3>
+        <pre id="obs"></pre>
+      </details>
     </section>
   </main>
   <script type="module" src="app.js"></script>

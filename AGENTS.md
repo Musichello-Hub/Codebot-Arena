@@ -59,16 +59,42 @@ Each tick resolves in this order:
    ignored.
 2. **Attacks**, simultaneous: each attack deals 1 damage to an enemy on the target tile. Units at
    0 hp die and drop their `carry` onto their tile. A unit that attacks does not move.
-3. **Moves**, simultaneous. A move is cancelled if it leaves the map, if two units swap tiles, or if
-   two or more units would end on the same tile (all of them stay). Repeats until stable. Following
-   a unit that moves away is allowed.
+3. **Moves**, simultaneous. A move is cancelled if it leaves the map or if two or more units would
+   end on the same tile (all of them stay). Repeats until stable. Following a unit that moves away
+   is allowed, and so is swapping places with an adjacent unit.
 4. **Bank and harvest.** A unit on its own base banks all its carry. A unit with *no command* that
    is not on its base harvests `min(harvestRate, tile energy, carryMax - carry)`.
 5. **Spawn.** If you asked, `bank >= unitCost` and your base tile is free: new unit on the base.
 6. **Regrow.** Every `regrowEvery` ticks each tile below its `energyMax` gains 1.
 
-Tips: a unit sitting on your base blocks your spawns. Units blocked head-on stay blocked forever
-unless one side steps aside (the example bots handle this in `toward()`).
+Tips: a unit sitting on your base blocks your spawns. A unit that walks into a unit that is not
+moving stays stuck until one of them changes plan (the example bots step aside in `toward()`).
+
+## Developer tools
+
+- **Your own editor (watch mode).** Put your bot anywhere in the project, e.g. `mybots/me.js`, run
+  `npm start` and open `http://localhost:8080/web/?bot=mybots/me.js`. Every save re-runs the match.
+- **Autocomplete.** `types/fucina.d.ts` describes `obs` and the commands. Annotate your tick with
+  `/** @param {Obs} obs @returns {Commands} */` (VS Code picks it up via `jsconfig.json`); add
+  `// @ts-check` on the first line for full type checking.
+- **Debugger.** In the arena, open "Debugger" under the replay: for any tick it shows the exact `obs`
+  your bot received, what it answered, and what the code now in the editor would answer.
+- **Replays.** "Save replay" / "Load replay" in the arena; `--replay file.json` in the CLI. Same format.
+
+## Training (Python or any language)
+
+`env.mjs` lets an outside program drive player 0 tick by tick (the driver owns the loop, as RL
+libraries expect). `python/fucina_env.py` wraps it as a Gymnasium-style env with no dependencies:
+
+```python
+from fucina_env import FucinaEnv
+env = FucinaEnv(opponent="bots/raider.js")
+obs, info = env.reset(seed=1)
+obs, reward, done, truncated, info = env.step({"units": {}, "spawn": True})  # reward = bank change
+```
+
+Protocol, one JSON per line: env writes `{"obs": ..., "done": false}`, the driver answers with
+commands; the last message is `{"obs": null, "done": true, "scores": [...], "winner": n}`.
 
 ## Bots in any language
 
@@ -132,7 +158,9 @@ src/sandbox-node.js  jsBot (node:vm), processBot (stdin/stdout)
 src/rng.js           seeded PRNG
 web/                 browser arena (Worker per bot)
 bots/                example bots
+types/fucina.d.ts    bot API types for editors
 cli.mjs, serve.mjs   CLI and local static server
+env.mjs, python/     training environment
 test/                node:test
 ```
 

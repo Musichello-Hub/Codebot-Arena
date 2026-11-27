@@ -73,7 +73,8 @@ Worker, in `node:vm`, or as an external process, and the same mode runs in brows
 Engine, Harvest mode, Node + browser sandboxes, any-language protocol, CLI tournaments, browser arena
 with replay + per-tick logs, three example bots, tests.
 
-**Phase 1 — developer paradise (local)**
+**Phase 1 — developer paradise (local)** — v0.2 shipped watch mode, types, tick debugger, replay
+save/load, Python env and GitHub Pages; the rest is listed in PLAN.md
 - Real editor (CodeMirror/Monaco) with autocomplete from a `.d.ts` of the observation
 - Replay export/import, share-by-URL (seed + bot hash)
 - Tick debugger: pause, inspect the exact `obs` your bot saw, re-run one tick with edited code

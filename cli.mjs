@@ -43,7 +43,7 @@ const load = (spec, seed) => (spec.startsWith('cmd:') ? processBot(spec.slice(4)
 const stats = specs.map(() => ({ wins: 0, draws: 0, losses: 0, errors: 0, score: 0 }));
 const config = o.ticks ? { maxTicks: +o.ticks } : {};
 
-let last;
+let last, lastNames;
 for (let i = 0; i < specs.length; i++) for (let j = i + 1; j < specs.length; j++) {
   for (let g = 0; g < +o.games; g++) {
     const seed = +o.seed + g;
@@ -51,6 +51,7 @@ for (let i = 0; i < specs.length; i++) for (let j = i + 1; j < specs.length; j++
     const bots = side.map((b, p) => load(specs[b], seed * 2 + p));
     try { last = await runMatch(mode, bots, { seed, ...config }); }
     finally { bots.forEach(b => b.close?.()); }
+    lastNames = side.map(b => names[b]);
     side.forEach((b, p) => {
       const s = stats[b];
       s.score += last.scores[p];
@@ -64,7 +65,7 @@ for (let i = 0; i < specs.length; i++) for (let j = i + 1; j < specs.length; j++
   }
 }
 
-if (o.replay) writeFileSync(o.replay, JSON.stringify(last));
+if (o.replay) writeFileSync(o.replay, JSON.stringify({ ...last, names: lastNames }));
 console.table(Object.fromEntries(stats.map((s, b) => [names[b], s]).sort((a, b) => b[1].wins - a[1].wins)));
 const firstError = last && last.frames.flatMap(f => f.log.flat()).find(l => l.startsWith('ERROR'));
 if (firstError) console.log(`(last match had errors, e.g. ${firstError})`);

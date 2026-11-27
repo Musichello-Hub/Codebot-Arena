@@ -3,6 +3,7 @@
 
 const DIRS = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };
 
+/** @param {Obs} obs @returns {Commands} */
 function tick(obs) {
   const { me, width, height, energy, units, bases, bank, config } = obs;
   const base = bases[me];
