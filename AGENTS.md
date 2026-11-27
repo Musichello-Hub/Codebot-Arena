@@ -1,0 +1,140 @@
+# Fucina — API reference (for humans and AI)
+
+This file is the single source of truth for writing Fucina bots and mods. It is written so you can
+paste it into any AI model as context. The arena's "Copy AI prompt" button does exactly that.
+
+## Writing a bot
+
+A bot is a JavaScript script that defines `function tick(obs)`. It is called once per game tick
+and returns commands. Top-level variables persist between ticks, so you can keep memory there.
+
+```js
+let memory = {};             // survives between ticks
+
+function tick(obs) {
+  return {
+    spawn: true,             // try to create a unit on your base this tick
+    units: {
+      3: { move: 'N' },      // 'N' | 'S' | 'E' | 'W'   (N = y-1, E = x+1)
+      5: { attack: 'E' },    // hit the unit on the adjacent tile in that direction
+    },                       // a unit with no command stays still and harvests
+  };
+}
+```
+
+Rules for bot code:
+- Up to **100 ms per tick**. On timeout the tick is skipped (CLI) or the bot is stopped for the rest
+  of the match (browser). Errors are caught and show in the log as `ERROR: ...`.
+- `Math.random()` is seeded per match, so replays are exactly reproducible. No `Date`-based logic.
+- `console.log(...)` lines are recorded per tick and shown in the arena's log panel.
+- No network, no files: only `obs` in, commands out.
+
+## Observation (`obs`)
+
+Plain JSON, identical for every language.
+
+| field | type | meaning |
+|---|---|---|
+| `me` | `0 \| 1` | your player index |
+| `tick` | number | current tick, starting at 0 |
+| `width`, `height` | number | map size (24×24 by default) |
+| `config` | object | all rule constants, see below |
+| `energy` | number[] | energy per tile, flat: index `y * width + x` |
+| `energyMax` | number[] | regrow cap per tile, same layout |
+| `bases` | `{x, y}[]` | `bases[p]` is player p's base |
+| `bank` | number[] | `bank[p]` = banked energy = player p's score |
+| `units` | `{id, player, x, y, hp, carry}[]` | every unit on the map, yours and the enemy's |
+
+`config` defaults: `width 24, height 24, maxTicks 300, startBank 100, unitCost 50, hp 3, carryMax 40,
+harvestRate 5, regrowEvery 4, density 0.12`.
+
+## Rules of Harvest
+
+Two players, point-symmetric map (tile `(x, y)` mirrors `(w-1-x, h-1-y)`), bases at `(2, 2)` and
+`(w-3, h-3)`. Each player starts with 1 unit and 100 energy. After `maxTicks`, the higher bank wins.
+**Only banked energy scores**: spawning costs bank, so a unit must earn back more than its cost.
+
+Each tick resolves in this order:
+1. **Validation.** Commands for units you do not own, unknown directions and malformed values are
+   ignored.
+2. **Attacks**, simultaneous: each attack deals 1 damage to an enemy on the target tile. Units at
+   0 hp die and drop their `carry` onto their tile. A unit that attacks does not move.
+3. **Moves**, simultaneous. A move is cancelled if it leaves the map, if two units swap tiles, or if
+   two or more units would end on the same tile (all of them stay). Repeats until stable. Following
+   a unit that moves away is allowed.
+4. **Bank and harvest.** A unit on its own base banks all its carry. A unit with *no command* that
+   is not on its base harvests `min(harvestRate, tile energy, carryMax - carry)`.
+5. **Spawn.** If you asked, `bank >= unitCost` and your base tile is free: new unit on the base.
+6. **Regrow.** Every `regrowEvery` ticks each tile below its `energyMax` gains 1.
+
+Tips: a unit sitting on your base blocks your spawns. Units blocked head-on stay blocked forever
+unless one side steps aside (the example bots handle this in `toward()`).
+
+## Bots in any language
+
+Locally (CLI) a bot can be any program: it reads one JSON `obs` per line on **stdin** and writes one
+JSON command object per line on **stdout**. Lines on **stderr** become log lines. 1 s per tick.
+
+```python
+import json, sys
+for line in sys.stdin:
+    obs = json.loads(line)
+    mine = [u for u in obs["units"] if u["player"] == obs["me"]]
+    print(json.dumps({"units": {str(u["id"]): {"move": "E"} for u in mine}, "spawn": False}), flush=True)
+```
+
+```
+node cli.mjs "cmd:python mybot.py" bots/greedy.js
+```
+
+## Running matches
+
+```
+npm start                                            # browser arena, http://localhost:8080
+node cli.mjs bots/greedy.js bots/raider.js --games 10
+node cli.mjs a.js b.js c.js --games 20 -q            # round-robin table
+node cli.mjs mine.js bots/raider.js --replay out.json
+npm test
+```
+
+`--games N` alternates sides every game, so use an even number for fair comparisons. Game `g`
+uses seed `seed + g`. Replays are JSON: `{ mode, seed, scores, winner, frames[] }`, each frame being
+the mode's snapshot plus `log[player][]`.
+
+## Writing a mod (a game mode)
+
+A mode is one ES module. `src/modes/harvest.js` is the reference. Load yours with `--mode file.js`.
+
+```js
+export const name = 'my-mode';
+export function setup({ players, random, ...config }) {}  // -> world (any shape you like)
+export function observe(world, player) {}                  // -> JSON obs for that player (a copy!)
+export function step(world, actionsPerPlayer) {}           // mutate world by one tick
+export function isOver(world) {}                           // -> boolean
+export function score(world) {}                            // -> number[] per player, higher wins
+export function snapshot(world) {}                         // -> JSON frame for replays
+export function draw(ctx, frame) {}                        // browser only: render a frame on a canvas
+```
+
+Mode rules:
+- **Deterministic.** Use only the `random` given to `setup` (keep it in the world). Never
+  `Math.random`, `Date`, or iteration order of anything unordered.
+- **Treat actions as hostile input.** Check ownership, types and use `Object.hasOwn` for lookups.
+- `observe` and `snapshot` must return copies, never live references to mutable world state.
+- Write tests like `test/engine.test.js`: same seed gives the same replay, the map is fair.
+
+## Project layout and conventions
+
+```
+src/engine.js        runMatch(mode, bots, { seed, ...config }) -> replay
+src/modes/           game modes
+src/sandbox-node.js  jsBot (node:vm), processBot (stdin/stdout)
+src/rng.js           seeded PRNG
+web/                 browser arena (Worker per bot)
+bots/                example bots
+cli.mjs, serve.mjs   CLI and local static server
+test/                node:test
+```
+
+Plain JavaScript ES modules, **no dependencies, no build step**, Node >= 20.11. Run `npm test`
+before proposing changes. `node:vm` is not a security sandbox: never run untrusted bots with it.

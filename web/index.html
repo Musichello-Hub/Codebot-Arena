@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fucina — bot arena</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>fucina<span>.arena</span></h1>
+    <nav>
+      <label>vs
+        <select id="opponent">
+          <option value="raider">raider</option>
+          <option value="greedy">greedy</option>
+          <option value="random">random</option>
+          <option value="self">your own code</option>
+        </select>
+      </label>
+      <label>seed <input id="seed" type="number" value="1" min="1"></label>
+      <button id="run" title="Ctrl+Enter">Run ▶</button>
+      <button id="ai" class="ghost" title="Copies the API docs and your code, ready to paste into any AI chat">Copy AI prompt</button>
+      <button id="reset" class="ghost">Reset code</button>
+      <a href="../AGENTS.md" class="ghost" target="_blank">API docs</a>
+    </nav>
+  </header>
+  <main>
+    <section class="edit">
+      <textarea id="code" spellcheck="false" autocomplete="off" aria-label="Bot code"></textarea>
+      <p id="status" role="status">Ctrl+Enter runs a match. Tab indents, Esc leaves the editor. Code is saved in this browser.</p>
+    </section>
+    <section class="watch">
+      <canvas id="view" width="576" height="576" aria-label="Match view"></canvas>
+      <div class="controls">
+        <button id="play" disabled aria-label="Play or pause">⏵</button>
+        <input id="slider" type="range" min="0" max="0" value="0" disabled aria-label="Tick">
+        <label><select id="speed"><option>10</option><option selected>30</option><option>90</option></select> ticks/s</label>
+        <span id="tick"></span>
+      </div>
+      <div id="score"></div>
+      <pre id="log" aria-label="Bot logs for this tick"></pre>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "fucina",
+  "version": "0.1.0",
+  "description": "Open-source game where the only controller is your code: write, train and battle bots.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test",
+    "match": "node cli.mjs bots/greedy.js bots/raider.js bots/random.js --games 4"
+  },
+  "engines": {
+    "node": ">=20.11"
+  }
+}
