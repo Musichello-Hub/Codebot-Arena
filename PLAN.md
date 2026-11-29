@@ -106,7 +106,7 @@ log per tick di entrambi i bot, bottone **"Copia prompt per AI"** (AGENTS.md + t
 
 ## Decisioni da prendere (tue)
 
-1. **Nome** definitivo (controllare GitHub/npm/dominio). "Fucina" è provvisorio.
+1. ~~**Nome**~~ deciso il 2026-11-29: **Codebot Arena** (prima "Fucina").
 2. **Licenza**: MIT (massima adozione) o AGPL (chi ospita un fork deve restare open).
 3. **Lingua del repo**: consiglio README/doc in inglese (più contributori), note interne libere.
 4. **Prima modalità originale** dopo Harvest: Radio Silence o Fuel (vedi IDEAS.md).

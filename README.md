@@ -1,17 +1,17 @@
-# Fucina
+# Codebot Arena
 
 > An open-source game where the only controller is your code. Write a bot, train it, watch it
 > fight, make it better than everyone else's.
 
 **Status: v0.3, local prototype.** Browser arena and CLI work; the online ladder is on the
-[roadmap](DESIGN.md#roadmap). "Fucina" (Italian for *forge*) is a working name.
+[roadmap](DESIGN.md#roadmap).
 
 ## Quick start
 
 Needs Node.js 20.11 or newer. No dependencies, no build step.
 
 ```
-git clone <this repo> && cd fucina
+git clone https://github.com/Musichello-Hub/Codebot-Arena.git && cd Codebot-Arena
 npm start          # arena at http://localhost:8080
 npm test
 npm run match      # quick tournament between the example bots
@@ -53,7 +53,7 @@ Open the arena, edit the code on the left, press **Ctrl+Enter**, scrub the repla
 ## For developers
 
 - **Your editor**: open `/web/?bot=mybots/me.js` and the arena re-runs every time you save. Types in
-  [types/fucina.d.ts](types/fucina.d.ts) give autocomplete in VS Code.
+  [types/codebot.d.ts](types/codebot.d.ts) give autocomplete in VS Code.
 - **Debugger**: for any tick, see the exact observation your bot got, what it answered, and what
   your edited code would answer instead.
 - **Same code everywhere**: a bot runs unchanged in the browser (Web Worker) and the CLI (`node:vm`).
@@ -62,7 +62,7 @@ Open the arena, edit the code on the left, press **Ctrl+Enter**, scrub the repla
 - **Any language**: locally, a bot can be any program speaking JSON lines on stdin/stdout. See
   [bots/external-example.mjs](bots/external-example.mjs) and the Python snippet in AGENTS.md.
 - **Training**: run thousands of headless matches, export replays as JSON, or train with RL through
-  the dependency-free Gymnasium-style env in [python/fucina_env.py](python/fucina_env.py).
+  the dependency-free Gymnasium-style env in [python/codebot_env.py](python/codebot_env.py).
   ```
   node cli.mjs mybot.js bots/raider.js --games 100 -q
   node cli.mjs "cmd:python mybot.py" bots/greedy.js --replay out.json

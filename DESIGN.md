@@ -1,6 +1,6 @@
-# Fucina — design doc
+# Codebot Arena — design doc
 
-> Working name. "Fucina" is Italian for *forge*: the place where you build your bot.
+> Formerly "Fucina" (Italian for *forge*), its working name during the first prototypes.
 
 ## Pitch
 

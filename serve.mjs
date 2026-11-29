@@ -20,4 +20,4 @@ createServer(async (req, res) => {
     res.writeHead(404);
     res.end('not found');
   }
-}).listen(port, '127.0.0.1', () => console.log(`Fucina arena: http://localhost:${port}/`));
+}).listen(port, '127.0.0.1', () => console.log(`Codebot Arena: http://localhost:${port}/`));

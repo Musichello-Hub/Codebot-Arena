@@ -1,4 +1,4 @@
-// Types for Fucina bots (Harvest mode), so editors like VS Code can autocomplete `obs`.
+// Types for Codebot Arena bots (Harvest mode), so editors like VS Code can autocomplete `obs`.
 // Use them with JSDoc in your bot:  /** @param {Obs} obs @returns {Commands} */ function tick(obs) {}
 // Add `// @ts-check` at the top of your bot for full type checking. Reference: AGENTS.md.
 

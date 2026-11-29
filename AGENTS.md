@@ -1,6 +1,6 @@
-# Fucina — API reference (for humans and AI)
+# Codebot Arena — API reference (for humans and AI)
 
-This file is the single source of truth for writing Fucina bots and mods. It is written so you can
+This file is the single source of truth for writing Codebot Arena bots and mods. It is written so you can
 paste it into any AI model as context. The arena's "Copy AI prompt" button does exactly that.
 
 ## Writing a bot
@@ -109,7 +109,7 @@ In the arena pick "Radio Silence" in the mode menu; in watch mode add `&mode=rad
 
 - **Your own editor (watch mode).** Put your bot anywhere in the project, e.g. `mybots/me.js`, run
   `npm start` and open `http://localhost:8080/web/?bot=mybots/me.js`. Every save re-runs the match.
-- **Autocomplete.** `types/fucina.d.ts` describes `obs` and the commands. Annotate your tick with
+- **Autocomplete.** `types/codebot.d.ts` describes `obs` and the commands. Annotate your tick with
   `/** @param {Obs} obs @returns {Commands} */` (VS Code picks it up via `jsconfig.json`); add
   `// @ts-check` on the first line for full type checking.
 - **Debugger.** In the arena, open "Debugger" under the replay: for any tick it shows the exact `obs`
@@ -119,11 +119,11 @@ In the arena pick "Radio Silence" in the mode menu; in watch mode add `&mode=rad
 ## Training (Python or any language)
 
 `env.mjs` lets an outside program drive player 0 tick by tick (the driver owns the loop, as RL
-libraries expect). `python/fucina_env.py` wraps it as a Gymnasium-style env with no dependencies:
+libraries expect). `python/codebot_env.py` wraps it as a Gymnasium-style env with no dependencies:
 
 ```python
-from fucina_env import FucinaEnv
-env = FucinaEnv(opponent="bots/raider.js")
+from codebot_env import CodebotEnv
+env = CodebotEnv(opponent="bots/raider.js")
 obs, info = env.reset(seed=1)
 obs, reward, done, truncated, info = env.step({"units": {}, "spawn": True})  # reward = bank change
 ```
@@ -199,7 +199,7 @@ src/swarm.js         one sandbox per agent, for agent modes
 src/rng.js           seeded PRNG
 web/                 browser arena (Worker per bot)
 bots/                example bots
-types/fucina.d.ts    bot API types for editors
+types/codebot.d.ts    bot API types for editors
 cli.mjs, serve.mjs   CLI and local static server
 env.mjs, python/     training environment
 test/                node:test

@@ -23,7 +23,7 @@ const fetchBot = name => fetch(`../bots/${name}.js`).then(r => r.text());
 async function setMode(name) {
   const m = MODES[name] ?? MODES.harvest;
   mode = m.mode;
-  KEY = `fucina.code.${mode.name}`;
+  KEY = `fucina.code.${mode.name}`; // old project name kept on purpose: renaming would lose saved code
   $('mode').value = mode.name;
   $('opponent').replaceChildren(...[...m.opponents, 'self'].map(o => new Option(o === 'self' ? 'your own code' : o, o)));
   const legacy = mode === harvest ? localStorage.getItem('fucina.code') : null; // saved by v0.1/v0.2
@@ -180,7 +180,7 @@ function preview() {
 function exportReplay() {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(replay)], { type: 'application/json' }));
-  a.download = `fucina-${replay.mode}-seed${replay.seed}.replay.json`;
+  a.download = `codebot-${replay.mode}-seed${replay.seed}.replay.json`;
   a.click();
   URL.revokeObjectURL(a.href);
 }
@@ -191,7 +191,7 @@ async function importReplay(file) {
     const ok = Array.isArray(r?.frames) && r.frames.length > 0 && r.frames.every(f =>
       Number.isInteger(f?.width) && Number.isInteger(f?.height) && Array.isArray(f.energy) &&
       Array.isArray(f.units) && Array.isArray(f.bank) && Array.isArray(f.bases) && Array.isArray(f.log));
-    if (!ok) throw new Error('not a Fucina replay');
+    if (!ok) throw new Error('not a Codebot Arena replay');
     if (!Object.hasOwn(MODES, r.mode)) throw new Error(`unknown mode "${r.mode}"`);
     if (r.mode !== mode.name) await setMode(r.mode);
     load(r);
@@ -234,7 +234,7 @@ $('reset').onclick = async () => {
 };
 $('ai').onclick = async () => {
   const docs = await fetch('../AGENTS.md').then(r => r.text());
-  const prompt = `${docs}\n\n---\nThis is my current Fucina bot. Improve it so it wins more matches against the example bots. Reply with the complete code.\n\n\`\`\`js\n${code.value}\n\`\`\``;
+  const prompt = `${docs}\n\n---\nThis is my current Codebot Arena bot. Improve it so it wins more matches against the example bots. Reply with the complete code.\n\n\`\`\`js\n${code.value}\n\`\`\``;
   try {
     await navigator.clipboard.writeText(prompt);
     status('AI prompt copied: paste it into Claude, ChatGPT or a local model.');

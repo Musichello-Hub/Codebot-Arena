@@ -1,8 +1,8 @@
-"""Gymnasium-style training environment for Fucina. No Python dependencies; needs Node.js >= 20.11.
+"""Gymnasium-style training environment for Codebot Arena. No Python dependencies; needs Node.js >= 20.11.
 
-    from fucina_env import FucinaEnv
+    from codebot_env import CodebotEnv
 
-    env = FucinaEnv(opponent="bots/raider.js")
+    env = CodebotEnv(opponent="bots/raider.js")
     obs, info = env.reset(seed=1)
     done = False
     while not done:
@@ -20,7 +20,7 @@ import subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-class FucinaEnv:
+class CodebotEnv:
     def __init__(self, opponent="bots/greedy.js", ticks=None, node="node"):
         self.opponent = opponent  # path relative to the project root, or absolute
         self.ticks = ticks
@@ -64,7 +64,7 @@ class FucinaEnv:
 
 
 if __name__ == "__main__":
-    env = FucinaEnv()
+    env = CodebotEnv()
     obs, _ = env.reset(seed=1)
     total, done = 0, False
     while not done:

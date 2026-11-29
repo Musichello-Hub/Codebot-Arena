@@ -3,7 +3,7 @@
 // It is processBot turned inside out: here the driver owns the loop. One JSON message per line:
 //   stdout: {"obs": {...}, "done": false}          stdin: {...commands for this tick...}
 //   stdout: {"obs": null, "done": true, "scores": [a, b], "winner": n}   then exit
-// usage: node env.mjs [opponent.js] [--seed N] [--ticks N]      (python/fucina_env.py wraps this)
+// usage: node env.mjs [opponent.js] [--seed N] [--ticks N]      (python/codebot_env.py wraps this)
 // shortcut: one episode per process (~50 ms startup); add a reset message if that becomes the bottleneck.
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';

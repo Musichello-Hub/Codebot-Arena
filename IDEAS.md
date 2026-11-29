@@ -1,4 +1,4 @@
-# Idee — banca idee per Fucina
+# Idee — banca idee per Codebot Arena
 
 Brainstorm grezzo, ordinato per area. ⭐ = le mie scelte da fare per prime (motivo in fondo).
 
@@ -47,7 +47,7 @@ Brainstorm grezzo, ordinato per area. ⭐ = le mie scelte da fare per prime (mot
   perché il motore è deterministico.
 - **A/B test**: confronta due versioni sugli stessi 500 seed, con statistica seria.
 - **Profiler per tick**: quale tick ha mangiato il budget, flamegraph.
-- **CLI `fucina`**: `new`, `test`, `match`, `tournament`, `submit`, `replay --ascii` (replay nel
+- **CLI `codebot`**: `new`, `test`, `match`, `tournament`, `submit`, `replay --ascii` (replay nel
   terminale).
 - **Estensione VS Code**: autocomplete dei tipi dell'osservazione, run match con un tasto, replay
   in un pannello.
