@@ -152,7 +152,35 @@ violando il pilastro del determinismo. Il sandbox QuickJS serve comunque per l'o
 ma prima scrivere un bot campione col protocollo serio (autenticazione, assegnazione dei
 compiti) per capire se la comunicazione decide davvero le partite.
 
+## v0.4 — modalità Duel (1v1, decisa il 2026-11-28)
+
+Robot contro robot, tutto programmato prima: durante il match non si controlla nulla, si prevede.
+
+Decisioni prese:
+- **Vittoria**: KO o uscita dal ring; a fine tempo vince chi ha più vita (in %).
+- **Progetto + codice**: budget di punti tra telaio/corazza, arma, abilità. **Il progetto nemico è
+  nascosto**: l'arma avversaria si scopre quando la usa o quando è vicina (pochi metri). Velocità e
+  posizione si vedono sempre, quindi si può dedurre il telaio.
+- **Grafica 3D** (cambiata da 2D): la fisica resta 2D vista dall'alto (robot su un ring piatto,
+  deterministica a interi); il 3D è solo il modo di guardarla. Three.js copiato nel repo come singolo
+  file (MIT): niente npm, niente build, funziona offline. Robot costruiti con forme semplici in base
+  al progetto (arma visibile), luci, ombre, scintille, telecamera che segue l'azione, barre vita,
+  telecronaca automatica. Una vista 2D minima resta per il debug.
+- Le modalità oggi esportano `draw(ctx, frame)` per canvas 2D: il Duel esporterà anche una vista 3D,
+  e l'arena userà quella quando c'è.
+
+Bozza tecnica:
+- Arena continua (non a griglia), ring circolare con bordo da cui si cade, 20 tick/s, 60 s.
+- **Fisica a interi** e tabelle trigonometriche nostre: `Math.sin` non è identico tra browser e il
+  determinismo è un pilastro.
+- Il progetto sta nel file del bot (`const loadout = {...}`), letto e validato a inizio match:
+  budget sforato = progetto di default + errore nel log.
+- Armi a sasso-carta-forbice: sega (corpo a corpo, alto danno), cannone (distanza, proiettili
+  schivabili), ribaltatore (poco danno, spinta forte verso il bordo).
+- Comandi per tick: acceleratore, sterzo, fuoco, abilità. Budget CPU più basso (es. 20 ms/tick).
+- Dopo la prima versione: tabellone tornei nell'arena, rallentatore sul KO, highlight.
+
 ## Prossimo passo concreto
 
-v0.5 online (fase 2): sandbox QuickJS-wasm, server ladder, login GitHub. Oppure, prima, il bot
+v0.4 Duel (sopra). Poi v0.5 online (fase 2): sandbox QuickJS-wasm, server ladder, login GitHub. Oppure, prima, il bot
 campione di Radio Silence per chiudere il playtest.
