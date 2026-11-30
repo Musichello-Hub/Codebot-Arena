@@ -128,3 +128,16 @@ test('any-language bots work over stdin/stdout', async () => {
     ext.close();
   }
 });
+
+test('challenge links round-trip and reject junk, other modes and inflation bombs', async () => {
+  const { pack, unpack } = await import('../web/challenge.js');
+  const code = src('greedy');
+  const link = await pack({ mode: 'harvest', name: 'Ann\u0007 ', code, seed: 3 });
+  assert.match(link, /^[\w-]+$/);
+  assert.deepEqual(await unpack(link, ['harvest']), { mode: 'harvest', name: 'Ann', code, seed: 3 });
+  await assert.rejects(unpack(link, ['duel']), /unknown mode/);
+  await assert.rejects(unpack('abc', ['harvest']), /broken link/);
+  await assert.rejects(unpack('a+b', ['harvest']), /broken link/);
+  const bomb = await pack({ mode: 'harvest', name: 'x', code: 'a'.repeat(5_000_000), seed: 1 });
+  await assert.rejects(unpack(bomb, ['harvest']), /too big/);
+});

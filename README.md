@@ -82,8 +82,13 @@ Open the arena, edit the code on the left, press **Ctrl+Enter**, scrub the repla
 
 ## Play online without installing
 
-The arena is static files. On GitHub: Settings → Pages → deploy from branch `main`, folder `/`.
-The arena opens at `https://<user>.github.io/<repo>/`. (Watch mode needs the local server.)
+**https://musichello-hub.github.io/Codebot-Arena/**: the arena is static files served by GitHub
+Pages, and everything runs in your browser. (Watch mode needs the local server.)
+
+**Challenge a friend**: press **Share challenge ⚔** and send the link. Whoever opens it gets your
+bot as an opponent and fights it with their own code, in their browser: no server, no account. Your
+bot travels inside the link (after the `#`, which browsers never send to the server), so the other
+player can read it. A ranked ladder with hidden code needs a server: that is the next phase.
 
 ## Docs
 
@@ -93,7 +98,9 @@ The arena opens at `https://<user>.github.io/<repo>/`. (Watch mode needs the loc
 
 ## Security note
 
-`node:vm` is not a sandbox for untrusted code. Only run bots you trust locally. The online ladder
+`node:vm` is not a sandbox for untrusted code. Only run bots you trust locally. In the browser,
+bots (and challenge links) run in a Web Worker stripped of network APIs, `eval`, `Function` and
+`import`: a best-effort lock, not a proven sandbox, so open challenges from people you trust a bit. The online ladder
 will use a real sandbox (QuickJS/WASM); see DESIGN.md.
 
 ## License

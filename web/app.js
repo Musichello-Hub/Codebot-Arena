@@ -5,6 +5,7 @@ import * as harvest from '../src/modes/harvest.js';
 import * as radio from '../src/modes/radio.js';
 import * as duel from '../src/modes/duel.js';
 import { toHtml } from '../src/ascii.js';
+import { pack, unpack, MAX_CODE } from './challenge.js';
 
 // To add a mode to the arena: import it and list its starter bot and opponents here.
 // view3d (optional) loads a module exporting createView(canvas) -> { render(frames, i) }.
@@ -21,6 +22,7 @@ const watchPath = params.get('bot'); // ?bot=mybots/x.js → watch mode
 let mode, KEY;
 let view3d = null, view = '3d'; // 3D view of the current mode (if it has one), and the view shown: 3d | ascii | 2d
 let replay = null, names = [], frame = 0, timer = 0, charW = 0;
+let challenge = null; // { mode, name, code, seed } from a challenge link
 let trace = []; // per tick, what your bot saw and answered: [{ obs, out }]
 
 const fetchBot = name => fetch(`../bots/${name}.js`).then(r => r.text());
@@ -32,11 +34,13 @@ async function setMode(name) {
   mode = m.mode;
   KEY = `fucina.code.${mode.name}`; // old project name kept on purpose: renaming would lose saved code
   $('mode').value = mode.name;
-  $('opponent').replaceChildren(...[...m.opponents, 'self'].map(o => new Option(o === 'self' ? 'your own code' : o, o)));
+  const opps = [...m.opponents, 'self'].map(o => new Option(o === 'self' ? 'your own code' : o, o));
+  if (challenge?.mode === mode.name) opps.unshift(new Option(`⚔ ${challenge.name}`, 'challenge', true, true));
+  $('opponent').replaceChildren(...opps);
   const legacy = mode === harvest ? localStorage.getItem('fucina.code') : null; // saved by v0.1/v0.2
   if (!watchPath) code.value = localStorage.getItem(KEY) ?? legacy ?? (await fetchBot(m.starter));
   params.set('mode', mode.name);
-  history.replaceState(null, '', `?${params}`);
+  history.replaceState(null, '', `?${params}${location.hash}`); // the hash may hold a challenge
   $('slider').disabled = $('play').disabled = $('export').disabled = true;
   $('speed').value = String(mode.speed ?? 30);
   view3d = null;
@@ -121,7 +125,8 @@ async function run() {
   $('run').disabled = true;
   const seed = Math.max(1, Math.floor(+$('seed').value) || 1);
   const opp = $('opponent').value;
-  const bots = [code.value, opp === 'self' ? code.value : await fetchBot(opp)].map((src, p) => playerBot(src, seed * 2 + p));
+  const theirs = opp === 'challenge' ? challenge.code : opp === 'self' ? code.value : await fetchBot(opp);
+  const bots = [code.value, theirs].map((src, p) => playerBot(src, seed * 2 + p));
   try {
     status('compiling…');
     const [mine, theirs] = (await Promise.all(bots.map(b => b.init()))).map(r => r.error);
@@ -135,7 +140,7 @@ async function run() {
     const bad = r.frames.filter(f => f.log[0].some(l => l.startsWith('ERROR'))).length;
     const verdict = r.winner === 0 ? 'You win' : r.winner === 1 ? 'You lose' : 'Draw';
     status(`${verdict} ${a}–${b} · ${Math.round(performance.now() - t0)} ms` + (bad ? ` · your bot errored on ${bad} ticks, scrub the log` : ''), bad > 0);
-    load({ ...r, names: ['you', opp === 'self' ? 'you (mirror)' : opp] }, t);
+    load({ ...r, names: ['you', opp === 'challenge' ? challenge.name : opp === 'self' ? 'you (mirror)' : opp] }, t);
   } finally {
     bots.forEach(b => b.close());
     $('run').disabled = false;
@@ -231,9 +236,7 @@ function exportReplay() {
 async function importReplay(file) {
   try {
     const r = JSON.parse(await file.text());
-    const ok = Array.isArray(r?.frames) && r.frames.length > 0 && r.frames.every(f =>
-      Number.isInteger(f?.width) && Number.isInteger(f?.height) && Array.isArray(f.energy) &&
-      Array.isArray(f.units) && Array.isArray(f.bank) && Array.isArray(f.bases) && Array.isArray(f.log));
+    const ok = Array.isArray(r?.frames) && r.frames.length > 0 && r.frames.every(f => f && typeof f === 'object' && Array.isArray(f.log));
     if (!ok) throw new Error('not a Codebot Arena replay');
     if (!Object.hasOwn(MODES, r.mode)) throw new Error(`unknown mode "${r.mode}"`);
     if (r.mode !== mode.name) await setMode(r.mode);
@@ -276,6 +279,20 @@ $('reset').onclick = async () => {
   code.value = await fetchBot(MODES[mode.name].starter);
   localStorage.removeItem(KEY);
 };
+$('share').onclick = async () => {
+  if (code.value.length > MAX_CODE) return status(`Bot too long for a link (over ${MAX_CODE} characters).`, true);
+  const name = prompt('Your name, shown to whoever opens the link:', localStorage.getItem('codebot.name') ?? '');
+  if (name === null) return;
+  localStorage.setItem('codebot.name', name);
+  const seed = Math.max(1, Math.floor(+$('seed').value) || 1);
+  const url = `${location.origin}${location.pathname}?mode=${mode.name}#c=${await pack({ mode: mode.name, name, code: code.value, seed })}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    status(`Challenge link copied (${url.length} characters). Whoever opens it fights this bot. Your code travels in the link: they can read it.`);
+  } catch {
+    prompt('Copy this challenge link:', url);
+  }
+};
 $('ai').onclick = async () => {
   const docs = await fetch('../AGENTS.md').then(r => r.text());
   const prompt = `${docs}\n\n---\nThis is my current Codebot Arena bot. Improve it so it wins more matches against the example bots. Reply with the complete code.\n\n\`\`\`js\n${code.value}\n\`\`\``;
@@ -298,7 +315,17 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); stop(); show(frame + (e.key === 'ArrowRight' ? 1 : -1)); }
 });
 
+if (location.hash.startsWith('#c=')) {
+  try {
+    challenge = await unpack(location.hash.slice(3), Object.keys(MODES));
+    params.set('mode', challenge.mode);
+    $('seed').value = challenge.seed;
+  } catch (e) {
+    status(`This challenge link is broken (${e.message}).`, true);
+  }
+}
 await setMode(params.get('mode'));
+if (challenge) status(`⚔ ${challenge.name} challenges you. Write your bot and press Run. Their code runs in a worker with no network access.`);
 if (watchPath) {
   code.readOnly = true;
   $('reset').disabled = true;

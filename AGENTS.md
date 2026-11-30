@@ -27,7 +27,9 @@ Rules for bot code:
   of the match (browser). Errors are caught and show in the log as `ERROR: ...`.
 - `Math.random()` is seeded per match, so replays are exactly reproducible. No `Date`-based logic.
 - `console.log(...)` lines are recorded per tick and shown in the arena's log panel.
-- No network, no files: only `obs` in, commands out.
+- No network, no files: only `obs` in, commands out. In the browser this is enforced: the bot's
+  worker has no `fetch`/`WebSocket`/timers, no `eval`/`Function`, and code containing the word
+  `import` is refused.
 
 ## Observation (`obs`)
 
@@ -166,6 +168,8 @@ Example bots: `duel-brawler` (saw, charges), `duel-gunner` (cannon, kites), `due
 - **Debugger.** In the arena, open "Debugger" under the replay: for any tick it shows the exact `obs`
   your bot received, what it answered, and what the code now in the editor would answer.
 - **Replays.** "Save replay" / "Load replay" in the arena; `--replay file.json` in the CLI. Same format.
+- **Challenge links.** "Share challenge" copies a link with your bot, mode and seed compressed after
+  `#c=` (`web/challenge.js`). Opening it adds the bot as the "⚔ name" opponent. No server involved.
 
 ## Training (Python or any language)
 

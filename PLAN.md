@@ -201,6 +201,18 @@ ribaltatore, ribaltatore batte cannone, cannone batte sega, tutte 10 a 0. Va ben
 partenza (nessuna build dominante), ma un bot più furbo dovrebbe poter ribaltare un matchup
 sfavorevole: da verificare scrivendo un bot che si adatta all'arma nemica scoperta.
 
+### Sfida via link — fatto (2026-11-30)
+
+- "Share challenge ⚔" comprime modalità, nome, seed e codice del bot nel link dopo `#c=`
+  (deflate + base64url, ~900 caratteri per un bot di 1 KB). Chi lo apre ha l'avversario "⚔ nome".
+- Nessun server: la parte dopo `#` non arriva mai a GitHub Pages.
+- Sicurezza (best effort): il worker del bot perde fetch/XHR/WebSocket/EventSource/Worker/IndexedDB/
+  cache/timer, `eval` e tutti i costruttori `Function` prima che il bot esegua la prima riga; il
+  codice con la parola `import` è rifiutato (`import()` è sintassi, non si può cancellare).
+  Verificato con un bot ostile: tutto bloccato, nessuna richiesta di rete. Resta: CPU durante il
+  match (limitata dal timeout), codice leggibile dall'avversario (servirà il server per nasconderlo).
+- Corretto anche: "Load replay" accettava solo replay di Harvest.
+
 ## Prossimo passo concreto
 
 Bot adattivo per il Duel (legge `enemy.weapon` e cambia tattica) per vedere se i matchup si
