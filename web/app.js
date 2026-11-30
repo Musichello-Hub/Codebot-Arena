@@ -4,6 +4,7 @@ import { swarm, agentSeed } from '../src/swarm.js';
 import * as harvest from '../src/modes/harvest.js';
 import * as radio from '../src/modes/radio.js';
 import * as duel from '../src/modes/duel.js';
+import { toHtml } from '../src/ascii.js';
 
 // To add a mode to the arena: import it and list its starter bot and opponents here.
 // view3d (optional) loads a module exporting createView(canvas) -> { render(frames, i) }.
@@ -18,8 +19,8 @@ const code = $('code'), ctx = $('view').getContext('2d');
 const params = new URLSearchParams(location.search);
 const watchPath = params.get('bot'); // ?bot=mybots/x.js → watch mode
 let mode, KEY;
-let view3d = null, use3d = false; // 3D view of the current mode, if it has one
-let replay = null, names = [], frame = 0, timer = 0;
+let view3d = null, view = '3d'; // 3D view of the current mode (if it has one), and the view shown: 3d | ascii | 2d
+let replay = null, names = [], frame = 0, timer = 0, charW = 0;
 let trace = []; // per tick, what your bot saw and answered: [{ obs, out }]
 
 const fetchBot = name => fetch(`../bots/${name}.js`).then(r => r.text());
@@ -43,21 +44,35 @@ async function setMode(name) {
     try { view3d = (await m.view3d()).createView($('view3d')); }
     catch (e) { status(`3D view unavailable (${e.message}): showing 2D`, true); }
   }
-  setView(view3d !== null);
+  setView('3d');
   preview();
 }
 
-function setView(three) {
-  use3d = three && view3d !== null;
-  $('view3d').hidden = !use3d;
-  $('view').hidden = use3d;
-  $('toggle3d').hidden = view3d === null;
-  $('toggle3d').textContent = use3d ? '2D debug view' : '3D view';
+// picks the wanted view if this mode has it, else the first one it has
+function setView(want) {
+  const views = [view3d && '3d', mode.ascii && 'ascii', '2d'].filter(Boolean);
+  view = views.includes(want) ? want : views[0];
+  $('view3d').hidden = view !== '3d';
+  $('viewAscii').hidden = view !== 'ascii';
+  $('view').hidden = view !== '2d';
+  const sel = $('viewSel');
+  sel.hidden = views.length < 2;
+  sel.replaceChildren(...views.map(v => new Option({ '3d': '3D view', ascii: 'ASCII 3D', '2d': '2D debug view' }[v], v)));
+  sel.value = view;
 }
 
-// draws one frame; `frames` gives the 3D view the recent past (sparks, shake)
+// draws one frame; `frames` gives the 3D views the recent past (sparks, shake)
 function paint(frames, i) {
-  if (use3d) view3d.render(frames, i);
+  if (view === '3d') view3d.render(frames, i);
+  else if (view === 'ascii') {
+    const pre = $('viewAscii');
+    if (!charW) { // measure the font once: as many columns and rows as fit the square
+      pre.innerHTML = `<span>${'M'.repeat(100)}</span>`;
+      charW = pre.firstChild.getBoundingClientRect().width / 100 || 6;
+    }
+    const lineH = parseFloat(getComputedStyle(pre).lineHeight) || 12;
+    pre.innerHTML = toHtml(mode.ascii(frames, i, Math.floor(pre.clientWidth / charW), Math.floor(pre.clientHeight / lineH), lineH / charW));
+  }
   else mode.draw(ctx, frames[i]);
 }
 
@@ -246,7 +261,7 @@ async function watch(last = null) {
 
 $('run').onclick = run;
 $('mode').onchange = e => setMode(e.target.value);
-$('toggle3d').onclick = () => { setView(!use3d); replay ? show(frame) : preview(); };
+$('viewSel').onchange = e => { setView(e.target.value); replay ? show(frame) : preview(); };
 $('play').onclick = () => (timer ? stop() : play());
 $('slider').oninput = e => { stop(); show(+e.target.value); };
 $('speed').onchange = () => timer && play();

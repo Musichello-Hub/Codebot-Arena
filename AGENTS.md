@@ -145,11 +145,13 @@ and ability must be `true` to count. Angles are degrees; `bearing` is relative t
 `enemy.ability` is `null` until they use it. Speed and size give the rest away.
 
 The simulation is deterministic: it uses its own `sin`/`atan2` (exported by `src/modes/duel.js`)
-and no `Math.sin`, so replays match across browsers. The 3D view (three.js, vendored in
-`web/vendor/`) only renders replay frames; "2D debug view" shows the raw simulation.
+and no `Math.sin`, so replays match across browsers. The views only render replay frames: 3D
+(three.js, vendored in `web/vendor/`), ASCII 3D (`src/duel-view.js`, plain text, also in the terminal)
+and "2D debug view" (the raw simulation from above).
 
 ```
 node cli.mjs bots/duel-brawler.js bots/duel-gunner.js bots/duel-flipper.js --mode duel --games 10 -q
+node cli.mjs bots/duel-brawler.js bots/duel-flipper.js --mode duel --watch    # ASCII 3D in the terminal
 ```
 Example bots: `duel-brawler` (saw, charges), `duel-gunner` (cannon, kites), `duel-flipper`
 (gets between you and the center, then flips you out). Types: `DuelObs`, `DuelCommand`.
@@ -204,6 +206,7 @@ npm start                                            # browser arena, http://loc
 node cli.mjs bots/greedy.js bots/raider.js --games 10
 node cli.mjs a.js b.js c.js --games 20 -q            # round-robin table
 node cli.mjs mine.js bots/raider.js --replay out.json
+node cli.mjs a.js b.js --mode duel --watch           # play the last match in the terminal
 npm test
 ```
 
@@ -231,6 +234,12 @@ export function snapshot(world) {}                         // -> JSON frame for 
 export function draw(ctx, frame) {}                        // browser only: render a frame on a canvas
 ```
 
+Optional exports: `colors` (one per player), `defaults` (config), `speed` (replay ticks/s),
+`hud(frame, p)` (scoreboard line), `commentary(frame, names)` (lines for the log), and
+`ascii(frames, i, cols, rows, cellAspect)` returning a text image
+`{ cols, rows, ch[], col[], palette[] }` (see `src/ascii.js`): with it the mode gets the arena's
+ASCII view and `cli.mjs --watch`.
+
 Mode rules:
 - **Deterministic.** Use only the `random` given to `setup` (keep it in the world). Never
   `Math.random`, `Date`, or iteration order of anything unordered.
@@ -245,6 +254,8 @@ src/engine.js        runMatch(mode, bots, { seed, ...config }) -> replay
 src/modes/           game modes
 src/sandbox-node.js  jsBot (node:vm), processBot (stdin/stdout)
 src/swarm.js         one sandbox per agent, for agent modes
+src/ascii.js         text images to ANSI (terminal) and HTML
+src/duel-view.js     Duel camera, sparks and ASCII 3D renderer
 src/rng.js           seeded PRNG
 web/                 browser arena (Worker per bot)
 bots/                example bots

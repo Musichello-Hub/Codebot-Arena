@@ -4,6 +4,8 @@
 // Determinism: physics uses floats, but only + - * / and Math.sqrt, which IEEE 754 makes identical
 // in every JS engine. Math.sin/cos/atan2 are NOT guaranteed identical across engines, so the mode uses
 // its own versions below, built from those exact operations only.
+import { renderAscii } from '../duel-view.js';
+
 export const name = 'duel';
 export const colors = ['#38bdf8', '#f472b6'];
 export const speed = 20; // ticks per second of game time: replays play in real time at this speed
@@ -265,6 +267,9 @@ export function commentary(f, names) {
     }
   }).filter(Boolean);
 }
+
+// text view, for the terminal (`cli.mjs --watch`) and the arena's ASCII view
+export const ascii = (frames, i, cols, rows, cellAspect) => renderAscii(frames, i, cols, rows, colors, cellAspect);
 
 // 2D top-down view: used for debugging and as a fallback when WebGL is missing
 export function draw(ctx, f) {

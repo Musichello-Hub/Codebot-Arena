@@ -17,6 +17,7 @@ const { values: o, positionals: specs } = parseArgs({
     mode: { type: 'string' },
     replay: { type: 'string' },
     quiet: { type: 'boolean', short: 'q' },
+    watch: { type: 'boolean', short: 'w' },
     help: { type: 'boolean', short: 'h' },
   },
 });
@@ -28,14 +29,16 @@ if (o.help || specs.length < 2) {
   --games N        games per pairing, sides alternate each game (default 1)
   --seed N         first seed; game g uses seed+g (default 1)
   --ticks N        override match length
-  --mode M         built-in mode (harvest, radio) or path to a mod file
+  --mode M         built-in mode (harvest, radio, duel) or path to a mod file
   --replay f.json  save the last match's replay
   -q, --quiet      only print the final table
+  -w, --watch      play the last match in the terminal (modes with an ascii view, e.g. duel)
 
 examples:
   node cli.mjs bots/greedy.js bots/raider.js --games 10
   node cli.mjs mybot.js "cmd:python mybot.py" --replay out.json
-  node cli.mjs bots/radio-chatter.js bots/radio-loner.js --mode radio --games 10`);
+  node cli.mjs bots/radio-chatter.js bots/radio-loner.js --mode radio --games 10
+  node cli.mjs bots/duel-brawler.js bots/duel-flipper.js --mode duel --watch`);
   process.exit(specs.length < 2 && !o.help ? 1 : 0);
 }
 
@@ -69,7 +72,26 @@ for (let i = 0; i < specs.length; i++) for (let j = i + 1; j < specs.length; j++
   }
 }
 
+if (o.watch) await watch(last, lastNames);
 if (o.replay) writeFileSync(o.replay, JSON.stringify({ ...last, names: lastNames }));
 console.table(Object.fromEntries(stats.map((s, b) => [names[b], s]).sort((a, b) => b[1].wins - a[1].wins)));
 const firstError = last && last.frames.flatMap(f => f.log.flat()).find(l => l.startsWith('ERROR'));
 if (firstError) console.log(`(last match had errors, e.g. ${firstError})`);
+
+// replays a match as ASCII 3D in the terminal, at the mode's speed
+async function watch(replay, who) {
+  if (!mode.ascii) { console.error(`--watch: mode ${mode.name} has no ascii view`); return; }
+  const { toAnsi } = await import('./src/ascii.js');
+  const out = process.stdout, restore = () => out.write('\x1b[?25h\n');
+  process.once('SIGINT', () => { restore(); process.exit(130); });
+  out.write('\x1b[?25l\x1b[2J'); // hide the cursor, clear the screen
+  let said = '';
+  for (let i = 0; i < replay.frames.length; i++) {
+    const f = replay.frames[i], cols = out.columns || 100, rows = Math.max(10, (out.rows || 40) - 3);
+    said = (mode.commentary?.(f, who) ?? []).join(' · ') || said; // keep the last line on screen
+    const head = who.map((n, p) => `${n}: ${mode.hud?.(f, p) ?? ''}`).join('   ');
+    out.write(`\x1b[H${toAnsi(mode.ascii(replay.frames, i, cols, rows))}\n\x1b[2K${head.slice(0, cols)}\n\x1b[2K${said.slice(0, cols)}`);
+    await new Promise(r => setTimeout(r, 1000 / (mode.speed ?? 30)));
+  }
+  restore();
+}

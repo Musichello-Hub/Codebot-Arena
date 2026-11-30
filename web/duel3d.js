@@ -2,13 +2,9 @@
 // so it can use Math.sin and friends freely. Sim (x, y) maps to three.js (x, z); y is up.
 import * as THREE from './vendor/three/three.module.js';
 import { colors } from '../src/modes/duel.js';
+import { camera as director, sparks as sparksAt } from '../src/duel-view.js';
 
 const DEG = Math.PI / 180;
-// cheap deterministic noise, so sparks and shake look the same every time you scrub to a tick
-const noise = (a, b, c) => {
-  const s = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453;
-  return s - Math.floor(s);
-};
 
 export function createView(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -123,7 +119,9 @@ export function createView(canvas) {
   function render(frames, i) {
     const f = frames[i];
     if (arenaR !== f.arenaRadius) buildArena(f.arenaRadius);
-    const yaw = 0.6 + f.tick * 0.0015; // camera orbit angle; screen-left on the ground is (-sin, cos)
+    const fx = sparksAt(frames, i, MAX_SPARKS);
+    const cam = director(frames, i, fx.shake);
+    const yaw = cam.yaw; // camera orbit angle; screen-left on the ground is (-sin, cos)
 
     f.robots.forEach((r, p) => {
       const key = JSON.stringify(r.loadout);
@@ -161,48 +159,18 @@ export function createView(canvas) {
       if (q) m.position.set(q.x, 0.55, q.y);
     });
 
-    // sparks from hits in the last few ticks, flying out and falling with age
-    let n = 0, shake = 0;
-    for (let back = 0; back < 8 && i - back >= 0; back++) {
-      for (const [k, e] of frames[i - back].events.entries()) {
-        const big = e.t === 'ko' || e.t === 'ringout';
-        if (e.t !== 'hit' && !big) continue;
-        if (back < 3) shake += big ? 1 : Math.min(1, e.dmg / 12);
-        const at = e.t === 'hit' ? e : f.robots[e.who];
-        const count = big ? 60 : Math.min(25, 4 + Math.round(e.dmg * 2));
-        for (let j = 0; j < count && n < MAX_SPARKS; j++, n++) {
-          const ang = noise(frames[i - back].tick, k, j) * Math.PI * 2;
-          const speed = 0.05 + noise(j, k, frames[i - back].tick) * (big ? 0.2 : 0.1);
-          const t = back + 1;
-          sparkPos[n * 3] = at.x + Math.cos(ang) * speed * t;
-          sparkPos[n * 3 + 1] = 0.5 + 0.15 * t - 0.03 * t * t;
-          sparkPos[n * 3 + 2] = at.y + Math.sin(ang) * speed * t;
-        }
-      }
-    }
-    sparkGeo.setDrawRange(0, n);
+    fx.points.forEach((p, n) => sparkPos.set(p, n * 3));
+    sparkGeo.setDrawRange(0, fx.points.length);
     sparkGeo.attributes.position.needsUpdate = true;
 
-    // camera: slow orbit, looking a little towards the action, shaking on big hits
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (w && h && (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || camera.aspect !== w / h)) {
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
     }
-    // director camera: frame both robots, closer when they fight; averaged over recent ticks so it glides
-    let tx = 0, tz = 0, dist = 0, k = 0;
-    for (let back = 0; back < 12 && i - back >= 0; back++, k++) {
-      const [a, b] = frames[i - back].robots;
-      tx += (a.x + b.x) / 2;
-      tz += (a.y + b.y) / 2;
-      dist += Math.min(24, Math.max(9, Math.hypot(a.x - b.x, a.y - b.y) * 1.3 + 7));
-    }
-    tx /= k; tz /= k; dist /= k;
-    const sx = (noise(f.tick, 1, 2) - 0.5) * 0.35 * Math.min(shake, 1.5);
-    const sy = (noise(f.tick, 3, 4) - 0.5) * 0.35 * Math.min(shake, 1.5);
-    camera.position.set(tx + Math.cos(yaw) * dist * 0.7 + sx, dist * 0.75 + sy, tz + Math.sin(yaw) * dist * 0.7);
-    camera.lookAt(tx, 0, tz);
+    camera.position.set(...cam.pos);
+    camera.lookAt(...cam.target);
     renderer.render(scene, camera);
   }
 

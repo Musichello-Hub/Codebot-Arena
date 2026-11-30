@@ -36,6 +36,8 @@ hears everything. Designing (and securing) the protocol is the game.
 Design a robot (weapon, ability, armor/engine/power points), program its brain, then watch it fight
 in a 3D ring: no live control, only prediction. Win by KO or by pushing the enemy off the edge.
 The enemy design is hidden until you see it in action. [Rules](AGENTS.md#duel-mode-duel).
+No browser? Watch it as ASCII 3D in your terminal:
+`node cli.mjs bots/duel-brawler.js bots/duel-flipper.js --mode duel --watch`.
 
 ## Your first bot
 

@@ -192,6 +192,8 @@ Bozza tecnica:
 - Arena: `hud` e `commentary` opzionali per ogni modalità (telecronaca "▸" nel log).
 - Sandbox: la risposta del bot è serializzata dentro la vm (un getter trappola non blocca più il motore).
 - Bot: `duel-brawler`, `duel-gunner`, `duel-flipper`; tipi `DuelObs`/`DuelCommand`; `test/duel.test.js`.
+- Vista **ASCII 3D** (`src/duel-view.js`, un raggio per carattere, ombre e colori): nell'arena (menu
+  vista) e nel terminale con `cli.mjs --watch`. Qualsiasi modalità può averla esportando `ascii()`.
 - Non fatto: budget CPU ridotto per il Duel, tabellone tornei, rallentatore sul KO.
 
 Playtest (10 partite per coppia): sasso-carta-forbice **perfetto e troppo netto**: sega batte

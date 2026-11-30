@@ -56,3 +56,14 @@ test('every example duel bot beats a robot that does nothing', async () => {
     for (const seed of [1, 2]) assert.equal((await play(jsBot(src(name)), idle(), seed)).winner, 0, name);
   }
 });
+
+test('the ASCII view draws both robots and converts to ANSI and HTML', async () => {
+  const { toAnsi, toHtml } = await import('../src/ascii.js');
+  const r = await play(jsBot(src('duel-brawler')), jsBot(src('duel-gunner')));
+  const img = duel.ascii(r.frames, 30, 80, 30);
+  assert.equal(img.ch.length, 80 * 30);
+  assert.ok(img.col.includes(0) && img.col.includes(1), 'both robots visible');
+  assert.deepEqual(duel.ascii(r.frames, 30, 80, 30), img);
+  assert.equal(toAnsi(img).split('\n').length, 30);
+  assert.equal(toHtml({ cols: 2, rows: 1, ch: ['<', '&'], col: [0, -1], palette: ['#ffffff'] }), '<span style="color:#ffffff">&lt;</span>&amp;');
+});

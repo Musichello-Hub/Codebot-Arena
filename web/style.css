@@ -22,6 +22,8 @@ textarea:focus, button:focus-visible, select:focus-visible, input:focus-visible 
 #status.error { color: #f87171; }
 .watch { width: 576px; max-width: 100%; }
 canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 8px; }
+/* columns and rows are computed from the measured character size (app.js) */
+#viewAscii { margin: 0; width: 100%; aspect-ratio: 1; overflow: hidden; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; color: #3b4656; font: 10px/12px ui-monospace, Consolas, monospace; white-space: pre; }
 .controls { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
 #slider { flex: 1; padding: 0; }
 #tick { color: var(--dim); min-width: 8em; text-align: right; }
