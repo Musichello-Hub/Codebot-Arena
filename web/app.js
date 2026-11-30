@@ -27,6 +27,8 @@ const fetchBot = name => fetch(`../bots/${name}.js`).then(r => r.text());
 
 async function setMode(name) {
   const m = MODES[name] ?? MODES.harvest;
+  stop(); // first: a playing replay must not be drawn by the new mode while we await below
+  replay = null;
   mode = m.mode;
   KEY = `fucina.code.${mode.name}`; // old project name kept on purpose: renaming would lose saved code
   $('mode').value = mode.name;
@@ -35,8 +37,6 @@ async function setMode(name) {
   if (!watchPath) code.value = localStorage.getItem(KEY) ?? legacy ?? (await fetchBot(m.starter));
   params.set('mode', mode.name);
   history.replaceState(null, '', `?${params}`);
-  replay = null;
-  stop();
   $('slider').disabled = $('play').disabled = $('export').disabled = true;
   $('speed').value = String(mode.speed ?? 30);
   view3d = null;
