@@ -17,7 +17,10 @@ export function jsBot(code, { seed = 1, timeoutMs = 100 } = {}) {
     log.length = 0;
     ctx.__obs = obs;
     try {
-      return { actions: vm.runInContext('tick(__obs)', ctx, { timeout: timeoutMs }), log: [...log] };
+      // serialize inside the sandbox, under the timeout: the engine only ever sees plain data,
+      // never live objects whose getters could run bot code outside the time limit
+      const json = vm.runInContext('JSON.stringify(tick(__obs)) ?? "{}"', ctx, { timeout: timeoutMs });
+      return { actions: JSON.parse(json), log: [...log] };
     } catch (e) {
       return { actions: {}, log: [...log], error: String(e?.message ?? e) };
     }

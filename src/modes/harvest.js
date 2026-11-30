@@ -118,6 +118,8 @@ export function step(world, actions) {
 }
 
 export const isOver = world => world.tick >= world.cfg.maxTicks;
+// one line per player for the arena scoreboard
+export const hud = (f, p) => `${f.bank[p]} banked · ${f.units.filter(u => u.player === p).length} units`;
 export const score = world => world.bank.slice();
 
 export function snapshot(world) {

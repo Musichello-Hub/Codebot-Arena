@@ -180,7 +180,27 @@ Bozza tecnica:
 - Comandi per tick: acceleratore, sterzo, fuoco, abilità. Budget CPU più basso (es. 20 ms/tick).
 - Dopo la prima versione: tabellone tornei nell'arena, rallentatore sul KO, highlight.
 
+### v0.4 — fatto (2026-11-29)
+
+- `src/modes/duel.js`: ring di raggio 10, 1200 tick a 20 tick/s, fase build al tick 0, sega /
+  cannone / ribaltatore, dash / scudo, collisioni con danno da speronata, KO e uscita dal ring,
+  30 tick di "outro" dopo la decisione (solo spettacolo, il risultato è già congelato).
+- Determinismo: invece della fisica a interi, float con sole `+ - * /` e `Math.sqrt` (esatti per
+  IEEE 754) più `sin`/`atan2` nostri; niente `Math.sin` né `**` nella simulazione.
+- `web/duel3d.js` + three.js 0.187 in `web/vendor/three/`: robot costruiti dal progetto, scintille,
+  scudo, barre vita, telecamera regista che segue lo scontro. Pulsante per la vista 2D di debug.
+- Arena: `hud` e `commentary` opzionali per ogni modalità (telecronaca "▸" nel log).
+- Sandbox: la risposta del bot è serializzata dentro la vm (un getter trappola non blocca più il motore).
+- Bot: `duel-brawler`, `duel-gunner`, `duel-flipper`; tipi `DuelObs`/`DuelCommand`; `test/duel.test.js`.
+- Non fatto: budget CPU ridotto per il Duel, tabellone tornei, rallentatore sul KO.
+
+Playtest (10 partite per coppia): sasso-carta-forbice **perfetto e troppo netto**: sega batte
+ribaltatore, ribaltatore batte cannone, cannone batte sega, tutte 10 a 0. Va bene come punto di
+partenza (nessuna build dominante), ma un bot più furbo dovrebbe poter ribaltare un matchup
+sfavorevole: da verificare scrivendo un bot che si adatta all'arma nemica scoperta.
+
 ## Prossimo passo concreto
 
-v0.4 Duel (sopra). Poi v0.5 online (fase 2): sandbox QuickJS-wasm, server ladder, login GitHub. Oppure, prima, il bot
+Bot adattivo per il Duel (legge `enemy.weapon` e cambia tattica) per vedere se i matchup si
+possono ribaltare; poi tuning. Poi v0.5 online (fase 2): sandbox QuickJS-wasm, server ladder, login GitHub. Oppure, prima, il bot
 campione di Radio Silence per chiudere il playtest.

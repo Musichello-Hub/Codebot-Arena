@@ -105,6 +105,55 @@ node cli.mjs bots/radio-chatter.js bots/radio-loner.js --mode radio --games 10
 ```
 In the arena pick "Radio Silence" in the mode menu; in watch mode add `&mode=radio` to the URL.
 
+## Duel (mode `duel`)
+
+1v1 robot fight on a round ring, radius `arenaRadius` (10 m). Nothing is controlled live: you
+design the robot and write its brain, then watch. 20 ticks/s, `maxTicks` 1200 (60 s).
+**Win** by KO (enemy hp 0) or ring-out (enemy center leaves the ring). At time-up the higher hp %
+wins. Score: hp % left, or -1 if knocked out or off the ring.
+
+**Build phase (tick 0).** `obs.phase === 'build'`: return `{ loadout }`. Invalid or missing
+loadout means the default robot (`saw, dash, 3/3/2`) and an error in the log.
+
+| part | choices | effect |
+|---|---|---|
+| `weapon` | `'saw'` | continuous, `2·P` dmg/tick while touching your front (≤ 45°) |
+| | `'cannon'` | shell at 0.6 m/tick, `13·P` dmg + knockback, cooldown 12 |
+| | `'flipper'` | `5·P` dmg and a big shove away from you (≤ 50°, touching), cooldown 25 |
+| `ability` | `'dash'` | impulse forward, cooldown 60 |
+| | `'shield'` | 30 ticks of ×0.25 damage, cooldown 120 |
+| `armor` | 0..5 | hp = 100 + 25·armor; heavier: slower to accelerate, harder to push |
+| `engine` | 0..5 | acceleration and turn rate (5 + engine °/tick) |
+| `power` | 0..5 | weapon multiplier `P = 1 + 0.1·power` |
+
+`armor + engine + power <= budget` (8). Ramming hurts both (the lighter robot more).
+
+**Fight.** Return `{ throttle, turn, fire, ability }`: throttle and turn in -1..1 (clamped), fire
+and ability must be `true` to count. Angles are degrees; `bearing` is relative to your heading
+(0 = dead ahead, positive = turn with `turn > 0`).
+
+| field | meaning |
+|---|---|
+| `phase` | `'build'` at tick 0, then `'fight'` |
+| `self` | `{x, y, heading, vx, vy, hp, hpMax, loadout, weaponCooldown, abilityCooldown, shield}` |
+| `enemy` | `{x, y, heading, vx, vy, hpPct, distance, bearing, weapon, ability, shield}` |
+| `center` | `{distance, bearing}` of the ring center: watch it, the edge is the easiest way to lose |
+| `projectiles` | `{x, y, vx, vy, mine}[]` cannon shells in flight |
+| `me, tick, maxTicks, config` | as usual |
+
+**The enemy design is hidden.** `enemy.weapon` is `null` until they use it or come within 3 m;
+`enemy.ability` is `null` until they use it. Speed and size give the rest away.
+
+The simulation is deterministic: it uses its own `sin`/`atan2` (exported by `src/modes/duel.js`)
+and no `Math.sin`, so replays match across browsers. The 3D view (three.js, vendored in
+`web/vendor/`) only renders replay frames; "2D debug view" shows the raw simulation.
+
+```
+node cli.mjs bots/duel-brawler.js bots/duel-gunner.js bots/duel-flipper.js --mode duel --games 10 -q
+```
+Example bots: `duel-brawler` (saw, charges), `duel-gunner` (cannon, kites), `duel-flipper`
+(gets between you and the center, then flips you out). Types: `DuelObs`, `DuelCommand`.
+
 ## Developer tools
 
 - **Your own editor (watch mode).** Put your bot anywhere in the project, e.g. `mybots/me.js`, run

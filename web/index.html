@@ -14,6 +14,7 @@
         <select id="mode">
           <option value="harvest">Harvest</option>
           <option value="radio">Radio Silence</option>
+          <option value="duel">Duel (1v1 robots)</option>
         </select>
       </label>
       <label>vs <select id="opponent"></select></label>
@@ -31,10 +32,12 @@
     </section>
     <section class="watch">
       <canvas id="view" width="576" height="576" aria-label="Match view"></canvas>
+      <canvas id="view3d" hidden aria-label="Match view in 3D"></canvas>
       <div class="controls">
         <button id="play" disabled aria-label="Play or pause">⏵</button>
         <input id="slider" type="range" min="0" max="0" value="0" disabled aria-label="Tick">
-        <label><select id="speed"><option>10</option><option selected>30</option><option>90</option></select> ticks/s</label>
+        <label><select id="speed"><option>10</option><option>20</option><option selected>30</option><option>90</option></select> ticks/s</label>
+        <button id="toggle3d" class="ghost" hidden></button>
         <span id="tick"></span>
       </div>
       <div id="score"></div>

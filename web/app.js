@@ -3,11 +3,14 @@ import { rng } from '../src/rng.js';
 import { swarm, agentSeed } from '../src/swarm.js';
 import * as harvest from '../src/modes/harvest.js';
 import * as radio from '../src/modes/radio.js';
+import * as duel from '../src/modes/duel.js';
 
 // To add a mode to the arena: import it and list its starter bot and opponents here.
+// view3d (optional) loads a module exporting createView(canvas) -> { render(frames, i) }.
 const MODES = {
   harvest: { mode: harvest, starter: 'greedy', opponents: ['raider', 'greedy', 'random'] },
   radio: { mode: radio, starter: 'radio-loner', opponents: ['radio-chatter', 'radio-loner'] },
+  duel: { mode: duel, starter: 'duel-brawler', opponents: ['duel-gunner', 'duel-flipper', 'duel-brawler'], view3d: () => import('./duel3d.js') },
 };
 
 const $ = id => document.getElementById(id);
@@ -15,6 +18,7 @@ const code = $('code'), ctx = $('view').getContext('2d');
 const params = new URLSearchParams(location.search);
 const watchPath = params.get('bot'); // ?bot=mybots/x.js → watch mode
 let mode, KEY;
+let view3d = null, use3d = false; // 3D view of the current mode, if it has one
 let replay = null, names = [], frame = 0, timer = 0;
 let trace = []; // per tick, what your bot saw and answered: [{ obs, out }]
 
@@ -33,7 +37,28 @@ async function setMode(name) {
   replay = null;
   stop();
   $('slider').disabled = $('play').disabled = $('export').disabled = true;
+  $('speed').value = String(mode.speed ?? 30);
+  view3d = null;
+  if (m.view3d) {
+    try { view3d = (await m.view3d()).createView($('view3d')); }
+    catch (e) { status(`3D view unavailable (${e.message}): showing 2D`, true); }
+  }
+  setView(view3d !== null);
   preview();
+}
+
+function setView(three) {
+  use3d = three && view3d !== null;
+  $('view3d').hidden = !use3d;
+  $('view').hidden = use3d;
+  $('toggle3d').hidden = view3d === null;
+  $('toggle3d').textContent = use3d ? '2D debug view' : '3D view';
+}
+
+// draws one frame; `frames` gives the 3D view the recent past (sparks, shake)
+function paint(frames, i) {
+  if (use3d) view3d.render(frames, i);
+  else mode.draw(ctx, frames[i]);
 }
 
 function status(msg, error = false) {
@@ -118,15 +143,18 @@ function show(i) {
   frame = Math.max(0, Math.min(i, replay.frames.length - 1));
   const f = replay.frames[frame];
   $('slider').value = frame;
-  mode.draw(ctx, f);
+  paint(replay.frames, frame);
   $('tick').textContent = `tick ${f.tick}/${replay.frames.length - 1}`;
   $('score').replaceChildren(...names.map((n, p) => {
     const el = document.createElement('span');
     el.style.color = mode.colors[p];
-    el.textContent = `● ${n}: ${f.bank[p]} banked · ${f.units.filter(u => u.player === p).length} units`;
+    el.textContent = `● ${n}: ${mode.hud(f, p)}`;
     return el;
   }));
-  const lines = f.log.flatMap((l, p) => l.map(x => `[${names[p]}] ${x}`));
+  const lines = [
+    ...(mode.commentary?.(f, names) ?? []).map(x => `▸ ${x}`),
+    ...f.log.flatMap((l, p) => l.map(x => `[${names[p]}] ${x}`)),
+  ];
   $('log').textContent = lines.join('\n') || '(nothing logged this tick: console.log() inside tick() shows up here)';
   if ($('inspect').open) inspect();
 }
@@ -174,7 +202,7 @@ function stop() {
 function preview() {
   if (timer) return;
   const seed = Math.max(1, Math.floor(+$('seed').value) || 1);
-  mode.draw(ctx, mode.snapshot(mode.setup({ players: 2, random: rng(seed) })));
+  paint([mode.snapshot(mode.setup({ players: 2, random: rng(seed) }))], 0);
 }
 
 function exportReplay() {
@@ -218,6 +246,7 @@ async function watch(last = null) {
 
 $('run').onclick = run;
 $('mode').onchange = e => setMode(e.target.value);
+$('toggle3d').onclick = () => { setView(!use3d); replay ? show(frame) : preview(); };
 $('play').onclick = () => (timer ? stop() : play());
 $('slider').oninput = e => { stop(); show(+e.target.value); };
 $('speed').onchange = () => timer && play();

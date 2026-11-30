@@ -110,5 +110,51 @@ interface AgentCommand {
   say?: number[];
 }
 
+// ---- Duel (mode `duel`): /** @param {DuelObs} o @returns {DuelCommand} */ ----
+
+/** armor + engine + power <= config.budget (8), each an integer 0..5 */
+interface Loadout {
+  weapon: 'saw' | 'cannon' | 'flipper';
+  ability: 'dash' | 'shield';
+  armor: number;
+  engine: number;
+  power: number;
+}
+
+/** Angles are degrees. Bearings are relative to your heading: 0 = dead ahead, positive = turn right (turn > 0). */
+interface DuelObs {
+  phase: 'build' | 'fight';
+  me: 0 | 1;
+  tick: number;
+  maxTicks: number;
+  config: { maxTicks: number; outroTicks: number; arenaRadius: number; robotRadius: number; budget: number };
+  self: {
+    x: number; y: number; heading: number; vx: number; vy: number; hp: number; hpMax: number;
+    /** null during the build phase */
+    loadout: Loadout | null;
+    weaponCooldown: number; abilityCooldown: number; shield: number;
+  };
+  enemy: {
+    x: number; y: number; heading: number; vx: number; vy: number;
+    hpPct: number; distance: number; bearing: number;
+    /** null until the enemy uses it or comes within 3 m */
+    weapon: Loadout['weapon'] | null;
+    /** null until the enemy uses it */
+    ability: Loadout['ability'] | null;
+    shield: boolean;
+  };
+  center: { distance: number; bearing: number };
+  projectiles: { x: number; y: number; vx: number; vy: number; mine: boolean }[];
+}
+
+/** Build phase: `{ loadout }`. Fight: the rest; throttle and turn are clamped to -1..1. */
+interface DuelCommand {
+  loadout?: Loadout;
+  throttle?: number;
+  turn?: number;
+  fire?: boolean;
+  ability?: boolean;
+}
+
 /** Bots have console.log only (no DOM, no Node APIs). */
 declare const console: { log(...args: unknown[]): void };

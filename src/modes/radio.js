@@ -9,6 +9,7 @@ export const colors = harvest.colors;
 export const defaults = { ...harvest.defaults, vision: 4, radioRange: 8, radioBytes: 8 };
 export const isOver = harvest.isOver;
 export const score = harvest.score;
+export const hud = harvest.hud;
 
 const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 

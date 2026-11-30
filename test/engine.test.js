@@ -37,6 +37,12 @@ test('a hung bot is cut off and the match still finishes', async () => {
   assert.match(r.frames[1].log[0][0], /timed out/);
 });
 
+test('a getter trap in the answer cannot hang the engine', async () => {
+  const trap = jsBot('function tick() { return { get units() { for (;;); } }; }', { timeoutMs: 20 });
+  const r = await runMatch(harvest, [trap, jsBot(src('random'))], { seed: 1, maxTicks: 2 });
+  assert.match(r.frames[1].log[0][0], /timed out/);
+});
+
 test('bots cannot command enemy units; colliding moves are cancelled', () => {
   const w = harvest.setup({ players: 2, random: rng(1) });
   const [a, b] = w.units; // a belongs to player 0, b to player 1

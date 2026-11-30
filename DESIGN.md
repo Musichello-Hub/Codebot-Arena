@@ -74,7 +74,8 @@ Engine, Harvest mode, Node + browser sandboxes, any-language protocol, CLI tourn
 with replay + per-tick logs, three example bots, tests.
 
 **Phase 1 — developer paradise (local)** — v0.2 shipped watch mode, types, tick debugger, replay
-save/load, Python env and GitHub Pages; the rest is listed in PLAN.md
+save/load, Python env and GitHub Pages; v0.3 Radio Silence; v0.4 Duel (1v1 robots, 3D view); the
+rest is listed in PLAN.md
 - Real editor (CodeMirror/Monaco) with autocomplete from a `.d.ts` of the observation
 - Replay export/import, share-by-URL (seed + bot hash)
 - Tick debugger: pause, inspect the exact `obs` your bot saw, re-run one tick with edited code

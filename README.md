@@ -31,6 +31,12 @@ it. Teammates share no memory: they coordinate only by radio, 8 bytes per messag
 hears everything. Designing (and securing) the protocol is the game.
 [Rules](AGENTS.md#radio-silence-mode-radio).
 
+## Third mode: Duel (1v1 robots, in 3D)
+
+Design a robot (weapon, ability, armor/engine/power points), program its brain, then watch it fight
+in a 3D ring: no live control, only prediction. Win by KO or by pushing the enemy off the edge.
+The enemy design is hidden until you see it in action. [Rules](AGENTS.md#duel-mode-duel).
+
 ## Your first bot
 
 ```js
