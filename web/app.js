@@ -12,7 +12,7 @@ import { pack, unpack, MAX_CODE } from './challenge.js';
 const MODES = {
   harvest: { mode: harvest, starter: 'greedy', opponents: ['raider', 'greedy', 'random'] },
   radio: { mode: radio, starter: 'radio-loner', opponents: ['radio-chatter', 'radio-loner'] },
-  duel: { mode: duel, starter: 'duel-brawler', opponents: ['duel-gunner', 'duel-flipper', 'duel-brawler'], view3d: () => import('./duel3d.js') },
+  duel: { mode: duel, starter: 'duel-brawler', opponents: ['duel-spinner', 'duel-flipper', 'duel-brawler'], view3d: () => import('./duel3d.js') },
 };
 
 const $ = id => document.getElementById(id);
@@ -34,6 +34,7 @@ async function setMode(name) {
   mode = m.mode;
   KEY = `fucina.code.${mode.name}`; // old project name kept on purpose: renaming would lose saved code
   $('mode').value = mode.name;
+  $('labLink').hidden = mode.name !== 'duel';
   const opps = [...m.opponents, 'self'].map(o => new Option(o === 'self' ? 'your own code' : o, o));
   if (challenge?.mode === mode.name) opps.unshift(new Option(`⚔ ${challenge.name}`, 'challenge', true, true));
   $('opponent').replaceChildren(...opps);
@@ -77,7 +78,7 @@ function paint(frames, i) {
     const lineH = parseFloat(getComputedStyle(pre).lineHeight) || 12;
     pre.innerHTML = toHtml(mode.ascii(frames, i, Math.floor(pre.clientWidth / charW), Math.floor(pre.clientHeight / lineH), lineH / charW));
   }
-  else mode.draw(ctx, frames[i]);
+  else mode.draw(ctx, frames[i], frames);
 }
 
 function status(msg, error = false) {

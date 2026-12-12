@@ -213,8 +213,92 @@ sfavorevole: da verificare scrivendo un bot che si adatta all'arma nemica scoper
   match (limitata dal timeout), codice leggibile dall'avversario (servirà il server per nasconderlo).
 - Corretto anche: "Load replay" accettava solo replay di Harvest.
 
+## v0.5 — Laboratorio: robot ingegnerizzati (deciso il 2026-11-30)
+
+Decisioni: prima il laboratorio (la classifica online diventa la v0.6, su **GitHub Actions**: iscrizione
+con pull request, tornei notturni, classifica e replay su Pages); fisica **2.5D in unità reali**; il
+progetto vero **sostituisce** i punti armor/engine/power del Duel.
+
+Obiettivo: un ingegnere e un programmatore che lavorano sullo stesso robot devono avere entrambi
+qualcosa di serio da ottimizzare. Ogni numero ha un'unità SI e un significato fisico.
+
+### Il progetto (`design`, JSON nel file del bot)
+- **Limite di peso 15 kg**: è l'unico vincolo, come nelle leghe vere. Il budget a punti sparisce.
+- **Telaio**: lunghezza, larghezza, altezza (m) e materiale. Massa dal volume delle piastre.
+- **Corazza per lato** (fronte, retro, sinistra, destra, sopra): materiale + spessore in mm.
+  Materiali con densità, soglia (energia per mm sotto cui il colpo rimbalza) e tenacità (energia per
+  mm che la piastra assorbe prima di rompersi): alluminio, acciaio temprato, titanio, UHMW, policarbonato.
+- **Trazione**: 2 o 4 ruote motrici, motore da catalogo (Kv, resistenza, corrente massima, massa),
+  riduttore (rapporto), ruote (diametro, gomma/schiuma/poliuretano = attrito), posizione delle ruote.
+- **Batteria LiPo**: celle in serie (S) e capacità (Ah) → tensione, energia, corrente massima, massa,
+  resistenza interna; posizione lungo il telaio (sposta il baricentro).
+- **Arma**: nessuna, spinner orizzontale (barra o disco), drum verticale, flipper pneumatico; più un
+  **cuneo** (wedge) opzionale sul fronte.
+
+### La fisica (deterministica: solo + − × ÷ √ e trigonometria nostra)
+- 20 tick/s per il bot, **10 sottopassi** di fisica per tick (5 ms). Partita: 3 minuti (3600 tick).
+- **Motori elettrici veri**: corrente = (tensione applicata − forza controelettromotrice) / resistenza,
+  limitata dalla corrente massima; coppia = Kt × corrente. Da qui escono da sole la curva
+  coppia/velocità, lo spunto, la velocità massima.
+- **Batteria**: tensione che cala con la carica e sotto carico (resistenza interna); corrente totale
+  limitata (se la superi, tutti i motori ricevono meno); a carica zero il robot si ferma.
+- **Aderenza**: la spinta di ogni lato è limitata da attrito × peso sulle ruote motrici. Con 2 ruote
+  motrici il peso dipende dal baricentro rispetto all'asse ruote e al pattino: un ingegnere può
+  calcolarlo, il laboratorio lo mostra. Il 4×4 spinge di più ma sterza peggio (strisciamento).
+- **Spinner/drum**: momento d'inerzia dalla forma (disco ½mr², barra ⅓mr²), lo spin-up passa dallo
+  stesso modello motore + cinghia. Al contatto: "morso" = velocità di avvicinamento × tempo tra due
+  denti; l'energia trasferita dipende dal morso. Reazione uguale e contraria sull'attaccante; la
+  coppia di spin-up fa ruotare il robot (spinner orizzontale).
+- **Flipper**: forza = pressione × area del pistone, energia = forza × corsa; il gas nel serbatoio
+  limita il numero di lanci. Lancia in aria l'avversario; serve anche a raddrizzarsi.
+- **2.5D**: quota, velocità verticale e rotazione di beccheggio. Un robot che atterra oltre 90° è
+  **capovolto**: se le ruote non sporgono da entrambi i lati (diametro ≤ altezza telaio) non guida più.
+- **Danni in joule**: colpi e urti producono energia; la piastra del lato colpito la ferma sotto
+  soglia, la assorbe fino a rompersi, poi passa all'interno (struttura, 1000 J = 100%).
+- **Vittoria**: KO (struttura a zero), fuori dal ring, **count-out** (immobile 10 s: capovolto senza
+  raddrizzarsi o batteria scarica); a tempo scaduto vince chi ha più struttura.
+
+### Comandi e sensori
+- Comandi: `left`/`right` (motori dei due lati, −1..1) oppure `throttle`/`turn`; `weapon` 0..1
+  (giri dello spinner/drum); `fire` (flipper, raddrizzamento).
+- Sensori propri completi (tensione, corrente, carica, giri arma, energia, gas, corazze per lato,
+  capovolto). Del nemico: posizione, velocità, struttura %, capovolto; l'arma solo quando si vede.
+
+### Il laboratorio (web/lab.html)
+- Editor del progetto con tutti i campi, **scheda tecnica** calcolata dal vivo (massa per componente,
+  baricentro, peso sulle motrici, velocità massima, spinta, energia arma, tempo di spin-up, autonomia),
+  pianta quotata vista dall'alto e anteprima 3D.
+- **Banco prova** con la stessa fisica della partita: accelerazione, spinta contro un muro, spin-up
+  dell'arma, autonomia della batteria, con grafici.
+- Il progetto esce come JSON: si incolla nel bot (`const design = {...}`) o si apre nell'arena.
+
+### Non in questa versione
+Temperatura dei motori, danni ai singoli componenti (ruota persa, motore bruciato), martelli/asce,
+arena con muri e trappole, giroscopio dello spinner. Candidati per dopo, se il playtest li chiede.
+
+### v0.5 — fatto (2026-12-12)
+
+- `src/duel/`: catalogo parti (`parts.js`), controllo e calcolo del progetto (`design.js`), fisica a
+  200 passi/s (`physics.js`), banco prova (`bench.js`), trigonometria deterministica (`math.js`).
+  `src/modes/duel.js` ora usa solo questi: via armi a punti, cannone, dash e scudo.
+- Laboratorio `web/lab.html`: editor del progetto, massa per componente, scheda tecnica, pianta
+  quotata, anteprima 3D, 4 prove al banco con grafici, "Put in my Duel bot" (sostituisce solo
+  `const design = {…}` nel bot salvato). Link "Lab 🔧" nell'arena in modalità Duel.
+- Bot: `duel-brawler` (4×4 a cuneo), `duel-spinner` (barra orizzontale, nuovo), `duel-flipper`;
+  `duel-gunner` eliminato con il cannone. Lo spinner sterza con lo smorzamento su `turnRate` (un 2WD
+  gira a ~3 giri/s e senza smorzamento oscillava su sé stesso) e frena in base a dove sarà tra 0,6 s.
+- Test: tutti i progetti di esempio sotto i 15 kg, progetto non valido → robot di default con il
+  motivo, arma nemica nascosta fino all'uso o sotto i 3 m, nessuna funzione matematica non
+  deterministica nella simulazione, banco prova coerente con la scheda tecnica, `replaceDesign`
+  (che ora salta un `const design` lasciato in un commento).
+- Documenti: sezione Duel di AGENTS.md riscritta dal codice, tipi `DuelDesign`/`DuelObs`/`DuelCommand`.
+
+Playtest (10 partite per coppia, `cli.mjs ... -q`): **lo spinner vince 20 a 0**, brawler 5 vittorie,
+flipper 4. Una barra da ~6 kJ contro 1000 J di struttura chiude in uno o due colpi (KO in ~9 s su
+180). Da decidere: più struttura o soglie più alte, morso più piccolo, oppure cuneo che toglie il
+colpo allo spinner quando entra sotto. Il cuneo oggi alleggerisce le ruote dell'altro ma non
+devia l'arma.
+
 ## Prossimo passo concreto
 
-Bot adattivo per il Duel (legge `enemy.weapon` e cambia tattica) per vedere se i matchup si
-possono ribaltare; poi tuning. Poi v0.5 online (fase 2): sandbox QuickJS-wasm, server ladder, login GitHub. Oppure, prima, il bot
-campione di Radio Silence per chiudere il playtest.
+Bilanciamento Duel v0.5 (sopra), poi v0.6 classifica su GitHub Actions.
