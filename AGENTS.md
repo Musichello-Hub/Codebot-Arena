@@ -109,54 +109,83 @@ In the arena pick "Radio Silence" in the mode menu; in watch mode add `&mode=rad
 
 ## Duel (mode `duel`)
 
-1v1 robot fight on a round ring, radius `arenaRadius` (10 m). Nothing is controlled live: you
-design the robot and write its brain, then watch. 20 ticks/s, `maxTicks` 1200 (60 s).
-**Win** by KO (enemy hp 0) or ring-out (enemy center leaves the ring). At time-up the higher hp %
-wins. Score: hp % left, or -1 if knocked out or off the ring.
+1v1 robot fight on a round ring, radius `arenaRadius` (7 m). Nothing is controlled live: you
+**engineer** the robot from real parts and write its brain, then watch. The bot runs at 20 ticks/s,
+the physics at 200 steps/s, in SI units (m, kg, s, N, J, V, A). `maxTicks` 3600 (3 minutes).
 
-**Build phase (tick 0).** `obs.phase === 'build'`: return `{ loadout }`. Invalid or missing
-loadout means the default robot (`saw, dash, 3/3/2`) and an error in the log.
+**Win** by KO (enemy structure at 0), ring-out (enemy center leaves the ring) or count-out (enemy
+unable to move for `countOut` = 10 s: upside down and unable to drive, or battery flat). At time-up
+the higher structure % wins. Score: structure % left, or -1 if KO, out or counted out.
 
-| part | choices | effect |
+### Build phase: the design
+
+At tick 0 `obs.phase === 'build'`, with `obs.start` (`{x, y, heading}`) and `obs.catalog`
+(`materials, motors, tires, battery, limits`: every number below). Return `{ design }`. Missing
+fields take the default robot's values. A design that is invalid or over **15 kg** (`massLimit`)
+is replaced by the default robot, with the reason in the log. The lab (`web/lab.html`, "Lab 🔧" in
+the arena) computes the mass, spec sheet and bench tests of any design with the match physics.
+
+| field | values | notes |
 |---|---|---|
-| `weapon` | `'saw'` | continuous, `2·P` dmg/tick while touching your front (≤ 45°) |
-| | `'cannon'` | shell at 0.6 m/tick, `13·P` dmg + knockback, cooldown 12 |
-| | `'flipper'` | `5·P` dmg and a big shove away from you (≤ 50°, touching), cooldown 25 |
-| `ability` | `'dash'` | impulse forward, cooldown 60 |
-| | `'shield'` | 30 ticks of ×0.25 damage, cooldown 120 |
-| `armor` | 0..5 | hp = 100 + 25·armor; heavier: slower to accelerate, harder to push |
-| `engine` | 0..5 | acceleration and turn rate (5 + engine °/tick) |
-| `power` | 0..5 | weapon multiplier `P = 1 + 0.1·power` |
+| `name` | string | up to 40 characters |
+| `chassis` | `{length 0.3–0.8, width 0.25–0.7, height 0.06–0.2, material}` | m. Base plate 3 mm, walls 2 mm, in `material` |
+| `armor.front/rear/left/right/top` | `{material, thickness 0–25}` | mm, on top of the wall |
+| `drive` | `{layout '2wd'\|'4wd', motor, gear 3–40, wheelDiameter 0.05–0.16, tire, wheelX}` | 2wd: one axle at `wheelX` (m from center) plus a skid at the far end |
+| `battery` | `{cells 2–8, capacity 1–8, x}` | LiPo S and Ah; `x` moves the center of mass |
+| `weapon` | `{type: 'none'}` | |
+| | `{type: 'spinner', shape 'bar'\|'disc', mass 0.5–5, radius 0.08–0.35, teeth 1–4, motor, belt 1–4}` | horizontal, at the front |
+| | `{type: 'drum', mass 0.5–5, radius 0.04–0.12, teeth 1–4, motor, belt 1–4}` | vertical, launches what it hits |
+| | `{type: 'flipper', bore 20–63, stroke 0.05–0.15, pressure 4–10, tank 0.1–1}` | mm, m, bar, L: gas for a limited number of flips |
+| `wedge` | boolean | gets under anything that has no wedge facing it |
 
-`armor + engine + power <= budget` (8). Ramming hurts both (the lighter robot more).
+Parts: `materials` aluminium, steel, titanium, uhmw, polycarbonate; drive motors `drive-S/M/L`,
+weapon motors `weapon-S/L` (each only in its own slot); tires rubber, foam, polyurethane.
 
-**Fight.** Return `{ throttle, turn, fire, ability }`: throttle and turn in -1..1 (clamped), fire
-and ability must be `true` to count. Angles are degrees; `bearing` is relative to your heading
-(0 = dead ahead, positive = turn with `turn > 0`).
+**Physics, in short.** Brushless motors with back EMF and a current limit; battery voltage sags
+with charge and load, and its current limit is shared by all motors. Tire grip is friction × the
+weight on the driven wheels (the lab shows it). Spinners and drums store ½Iω² and give part of it
+on each bite. Damage is energy in joules: a face stops hits below its threshold, absorbs until it
+breaks, and the rest reaches the structure (1000 J). Flipped past 90° the robot lands upside down:
+it still drives only if its wheels are taller than the chassis. Everything is in `src/duel/`.
+
+### Fight
+
+Return `{ left, right }` (each side's motors, -1..1) **or** `{ throttle, turn }` (mixed into
+left = throttle + turn, right = throttle - turn), plus `weapon` (0..1, spinner or drum power;
+0 brakes it) and `fire: true` (flipper; upside down it fires to self-right). Angles are degrees;
+`bearing` is relative to your heading (0 = dead ahead, positive = turn right, i.e. `left > right`).
 
 | field | meaning |
 |---|---|
 | `phase` | `'build'` at tick 0, then `'fight'` |
-| `self` | `{x, y, heading, vx, vy, hp, hpMax, loadout, weaponCooldown, abilityCooldown, shield}` |
-| `enemy` | `{x, y, heading, vx, vy, hpPct, distance, bearing, weapon, ability, shield}` |
+| `self` | `{x, y, heading, vx, vy, speed, turnRate (°/s), z, airborne, inverted, canDrive, hpPct, mass, design}` |
+| `self.armor` | `{front, rear, left, right, top}`: % left on each face |
+| `self.battery` | `{volts, amps, charge}` (charge 0..1) |
+| `self.weapon` | `{type, rpm, energy (J), gas (flips left), ready}` |
+| `enemy` | `{x, y, heading, vx, vy, distance, bearing, hpPct, inverted, airborne, weapon, weaponRpm}` |
 | `center` | `{distance, bearing}` of the ring center: watch it, the edge is the easiest way to lose |
-| `projectiles` | `{x, y, vx, vy, mine}[]` cannon shells in flight |
-| `me, tick, maxTicks, config` | as usual |
+| `me, tick, maxTicks, config` | `config`: `{maxTicks, outroTicks, arenaRadius, massLimit, countOut}` |
 
-**The enemy design is hidden.** `enemy.weapon` is `null` until they use it or come within 3 m;
-`enemy.ability` is `null` until they use it. Speed and size give the rest away.
+**The enemy design is hidden.** `enemy.weapon` and `enemy.weaponRpm` are `null` until the enemy
+uses its weapon or comes within 3 m. Size, speed and how it moves give the rest away.
 
-The simulation is deterministic: it uses its own `sin`/`atan2` (exported by `src/modes/duel.js`)
-and no `Math.sin`, so replays match across browsers. The views only render replay frames: 3D
-(three.js, vendored in `web/vendor/`), ASCII 3D (`src/duel-view.js`, plain text, also in the terminal)
-and "2D debug view" (the raw simulation from above).
+Things that bite: `heading` is always the way the wheels drive, so upside down your weapon is
+behind you (`duel-spinner` flips its bearings). A 2wd robot turns fast: steer on
+`bearing - k·turnRate` or it overshoots. A robot charging at 5 m/s needs metres to stop near the
+edge. The battery runs out: a spinner on full all match is flat in under 3 minutes.
+
+The simulation is deterministic: it uses only `+ - * /`, `Math.sqrt` and its own `sin`/`atan2`
+(`src/duel/math.js`), so replays match across browsers; a test checks it. The views only render
+replay frames: 3D (three.js, vendored in `web/vendor/`), ASCII 3D (`src/duel-view.js`, plain text,
+also in the terminal) and "2D debug view" (the raw simulation from above).
 
 ```
-node cli.mjs bots/duel-brawler.js bots/duel-gunner.js bots/duel-flipper.js --mode duel --games 10 -q
-node cli.mjs bots/duel-brawler.js bots/duel-flipper.js --mode duel --watch    # ASCII 3D in the terminal
+node cli.mjs bots/duel-brawler.js bots/duel-spinner.js bots/duel-flipper.js --mode duel --games 10 -q
+node cli.mjs bots/duel-brawler.js bots/duel-spinner.js --mode duel --watch    # ASCII 3D in the terminal
 ```
-Example bots: `duel-brawler` (saw, charges), `duel-gunner` (cannon, kites), `duel-flipper`
-(gets between you and the center, then flips you out). Types: `DuelObs`, `DuelCommand`.
+Example bots: `duel-brawler` (4wd wedge, pushes you off), `duel-spinner` (bar spinner, spins up then
+charges), `duel-flipper` (pneumatic flipper, comes from the side). Types: `DuelObs`, `DuelCommand`,
+`DuelDesign`.
 
 ## Developer tools
 
@@ -259,9 +288,10 @@ src/modes/           game modes
 src/sandbox-node.js  jsBot (node:vm), processBot (stdin/stdout)
 src/swarm.js         one sandbox per agent, for agent modes
 src/ascii.js         text images to ANSI (terminal) and HTML
+src/duel/            Duel parts catalog, design checks, physics, test bench
 src/duel-view.js     Duel camera, sparks and ASCII 3D renderer
 src/rng.js           seeded PRNG
-web/                 browser arena (Worker per bot)
+web/                 browser arena (Worker per bot) and the Duel lab (lab.html)
 bots/                example bots
 types/codebot.d.ts    bot API types for editors
 cli.mjs, serve.mjs   CLI and local static server

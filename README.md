@@ -3,7 +3,7 @@
 > An open-source game where the only controller is your code. Write a bot, train it, watch it
 > fight, make it better than everyone else's.
 
-**Status: v0.3, local prototype.** Browser arena and CLI work; the online ladder is on the
+**Status: v0.5, local prototype.** Browser arena and CLI work; the online ladder is on the
 [roadmap](DESIGN.md#roadmap).
 
 ## Quick start
@@ -33,8 +33,11 @@ hears everything. Designing (and securing) the protocol is the game.
 
 ## Third mode: Duel (1v1 robots, in 3D)
 
-Design a robot (weapon, ability, armor/engine/power points), program its brain, then watch it fight
-in a 3D ring: no live control, only prediction. Win by KO or by pushing the enemy off the edge.
+Engineer a robot from real parts (chassis, armor plates, motors, gearing, LiPo battery, spinner,
+drum or flipper) under a 15 kg limit, program its brain, then watch it fight in a 3D ring: no live
+control, only prediction. The physics is in SI units, so an engineer and a programmer both have
+something serious to optimise. The **lab** (`web/lab.html`) shows the spec sheet of your design and
+runs it on a test bench. Win by KO, ring-out or count-out.
 The enemy design is hidden until you see it in action. [Rules](AGENTS.md#duel-mode-duel).
 No browser? Watch it as ASCII 3D in your terminal:
 `node cli.mjs bots/duel-brawler.js bots/duel-flipper.js --mode duel --watch`.

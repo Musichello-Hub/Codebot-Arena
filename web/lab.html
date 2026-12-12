@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codebot Arena · Lab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="lab">
+  <header>
+    <h1>codebot<span>.lab</span></h1>
+    <nav>
+      <label>start from <select id="preset">
+        <option value="">…</option>
+        <option value="mine">my Duel bot</option>
+        <option value="duel-brawler">Brawler (pusher)</option>
+        <option value="duel-spinner">Spinner</option>
+        <option value="duel-flipper">Flipper</option>
+        <option value="default">default robot</option>
+      </select></label>
+      <button id="toBot" title="Writes this design into the Duel bot saved in this browser">Put in my Duel bot</button>
+      <button id="copy" class="ghost">Copy design</button>
+      <a href="index.html?mode=duel" class="ghost">Arena ↗</a>
+      <a href="../AGENTS.md#duel-mode-duel" class="ghost" target="_blank">Parts & rules</a>
+    </nav>
+  </header>
+  <main>
+    <form id="form" class="edit" autocomplete="off" aria-label="Robot design"></form>
+    <section class="sheet">
+      <div class="views">
+        <canvas id="preview" aria-label="3D preview, drag to turn it"></canvas>
+        <canvas id="blueprint" aria-label="Top view with dimensions"></canvas>
+      </div>
+      <div id="mass" class="mass"></div>
+      <p id="error" class="error" role="alert" hidden></p>
+      <div id="spec" class="cards"></div>
+      <h2>Test bench</h2>
+      <div class="controls">
+        <select id="test" aria-label="Bench test"></select>
+        <span id="testInfo" class="hint"></span>
+      </div>
+      <div id="charts" class="charts"></div>
+      <div id="benchSummary" class="hint"></div>
+      <h2>Design</h2>
+      <pre id="json" aria-label="Design as code"></pre>
+    </section>
+  </main>
+  <script type="module" src="lab.js"></script>
+</body>
+</html>
